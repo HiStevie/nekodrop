@@ -1756,7 +1756,7 @@ if ($lanShareOnly) {
 Step 'install NekoDropService (LocalSystem) and start it if enabled' {
   $binPathValue = "`"$serviceExe`"$serviceArgs"
   if (-not (Get-Service $Service -ErrorAction SilentlyContinue)) {
-    New-Service -Name $Service -BinaryPathName $binPathValue -DisplayName 'nekodrop AirDrop' `
+    New-Service -Name $Service -BinaryPathName $binPathValue -DisplayName 'NotAirDrop' `
       -Description 'AirDrop on the built-in Wi-Fi card: owns the card while AirDrop is on.' -StartupType Automatic | Out-Null
     sc.exe failure $Service reset= 86400 actions= restart/5000/restart/30000/""/0 | Out-Null
   }
@@ -1781,7 +1781,7 @@ Step 'install NekoDropService (LocalSystem) and start it if enabled' {
     }
   }
   if ($serviceDisabled) {
-    Write-Warning 'NekoDropService is disabled. To use AirDrop again, set nekodrop AirDrop to Automatic and start it in Windows Services.'
+    Write-Warning 'NekoDropService is disabled. To use AirDrop again, set NotAirDrop to Automatic and start it in Windows Services.'
   }
 }
 }

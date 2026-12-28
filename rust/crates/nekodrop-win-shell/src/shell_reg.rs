@@ -75,7 +75,7 @@ pub fn register_shell(start_with_windows: bool, language: &str, send_menu_title:
     register_startup(&exe_str, start_with_windows);
 
     if let Some(send_to) = known_folder(&FOLDERID_SendTo) {
-        let lnk = send_to.join("nekodrop.lnk");
+        let lnk = send_to.join("NotAirDrop.lnk");
         if !lnk.exists() {
             let _ = create_shortcut(&lnk, &exe, "--send");
         }
@@ -152,7 +152,7 @@ pub fn register_startup(exe: &str, on: bool) {
 pub fn register_identity() {
     for fid in [&FOLDERID_CommonPrograms, &FOLDERID_Programs] {
         if let Some(dir) = known_folder(fid) {
-            if dir.join("nekodrop").join("nekodrop.lnk").exists() {
+            if dir.join("NotAirDrop").join("NotAirDrop.lnk").exists() {
                 return;
             }
         }
@@ -160,7 +160,7 @@ pub fn register_identity() {
     if hkcu_get_sz(IDENTITY_KEY, "DisplayName").is_some() {
         return;
     }
-    let _ = hkcu_set_sz(IDENTITY_KEY, "DisplayName", "nekodrop");
+    let _ = hkcu_set_sz(IDENTITY_KEY, "DisplayName", "NotAirDrop");
 }
 
 pub fn create_shortcut(lnk_path: &Path, target: &Path, args: &str) -> windows::core::Result<()> {
@@ -474,7 +474,7 @@ pub fn unregister_shell() {
         let _ = fs::remove_file(startup.join("nekodrop.lnk"));
     }
     if let Some(send_to) = known_folder(&FOLDERID_SendTo) {
-        let _ = fs::remove_file(send_to.join("nekodrop.lnk"));
+        let _ = fs::remove_file(send_to.join("NotAirDrop.lnk"));
     }
 
     if let Ok(pkgs) = list_registered_menu_packages() {

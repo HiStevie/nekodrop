@@ -15,8 +15,8 @@ fn main() {
         use tauri_winres::{VersionInfo, WindowsResource};
         WindowsResource::new()
             .set_icon(ICON)
-            .set("ProductName", "nekodrop")
-            .set("FileDescription", "nekodrop")
+            .set("ProductName", "NotAirDrop")
+            .set("FileDescription", "NotAirDrop")
             .set("OriginalFilename", "nekodrop.exe")
             .set("FileVersion", version)
             .set("ProductVersion", version)

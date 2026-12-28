@@ -545,7 +545,7 @@ impl Ui {
                 win.set_window_title(&if child.demo {
                     L::t("demo.windowTitle")
                 } else {
-                    "nekodrop".to_owned()
+                    "NotAirDrop".to_owned()
                 });
                 #[cfg(test)]
                 if let Ok(title)=std::env::var("NEKODROP_QA_TITLE"){win.set_window_title(&title);}
@@ -799,7 +799,7 @@ fn main() {
             Err(e) => {
                 if !background {
                     rfd::MessageDialog::new()
-                        .set_title("NekoDrop")
+                        .set_title("NotAirDrop")
                         .set_description(L::f("err.singleInstance", &[&e]))
                         .show();
                 }
@@ -855,7 +855,7 @@ fn main() {
                 ui.state.apps.mount("plugin:preview","Preview",&page,false).is_ok()
             });
             if preview{ui.open_tab(Settings,Some(apps::FIRST),cx)}
-            else if ui.demo && args.iter().any(|a|a=="--mcp-page"){if args.iter().any(|a|a=="--mcp-active"){ui.state.mcp.enabled=true;ui.state.mcp.write=true;}ui.open_tab(Settings,Some(8),cx)}else{ui.open_tab(ui.page, Some(ui.tab), cx);}
+            else{ui.open_tab(ui.page, Some(ui.tab), cx);}
             cx.activate(true);
         }
     });
@@ -872,7 +872,6 @@ mod commands;
 mod finder;
 mod input;
 mod live;
-mod mcp;
 mod mode_picture;
 mod apps;
 mod race;

@@ -198,11 +198,6 @@ pub enum Action {
     LinkedBatch(Vec<Value>),
     App(usize,u64,String,Value),
     Race(Value),
-    Mcp(bool, bool),
-    McpTune(bool),
-    McpDuration(usize),
-    McpSave(bool),
-    McpImport(Value),
     PluginAction(Value),
     PluginAnswer(Value),
     Request(&'static str, Value, tokio::sync::oneshot::Sender<Reply>),
@@ -1087,12 +1082,6 @@ async fn run(
                      }));
                      continue;
                  },
-                 call=access.next()=>{
-                    if let Some(call)=call { access.answer(call,&mut s,&d,&recent,!tr.finished(),&events); }
-                    else { access.revoke(&d,&mut s.mcp);access.configure(&mut s.mcp,false,false);s.mcp.failed=true; }
-                    dirty=true;
-                    continue;
-                 }
                  cmd=rx.recv()=>Input::Command(cmd),
                  Some(msg)=race_rx.recv()=>Input::Command(Some(Action::Race(msg))),
                  Some(event)=identity_rx.recv()=>event,
@@ -1172,20 +1161,6 @@ async fn run(
                         if let Err(e)=race.action(&d,&mut s,msg,&race_tx){
                             race.fail(&d,&mut s,e);
                         }
-                    }
-                    Action::Mcp(on,write)=>{
-                        access.set_access(&d,&mut s.mcp,on,write);
-                    }
-                    Action::McpDuration(i)=>access.grant(&d,&mut s.mcp,i),
-                    Action::McpSave(reset)=>{
-                        s.mcp.failed=access.profile(&d,&s,None,reset,!tr.finished()).is_err();
-                    }
-                    Action::McpImport(file)=>{
-                        s.mcp.failed=access.profile(&d,&s,Some(file),false,!tr.finished()).is_err();
-                    }
-                    Action::McpTune(tune)=>{
-                        s.mcp.tune=s.mcp.write && tune;
-                        if !s.mcp.tune {access.restore(&d);}
                     }
                     Action::Stop => {
                         engine_log.enqueue("desktop: stop requested");
@@ -1992,7 +1967,7 @@ async fn run(
                         settings.apple_id_plus_app_password_contacts,
                     ];
                     s.version += 1;
-                    if !s.race.is_null() || crate::mcp::installed() || access.buffers.saved() || s.mcp.buffers.is_null(){
+                    if !s.race.is_null() || access.buffers.saved() || s.mcp.buffers.is_null(){
                         s.mcp.buffers=access.buffers.summary();
                         s.mcp.saved=access.buffers.saved();
                         s.mcp.trial=access.buffers.active();
@@ -2144,15 +2119,6 @@ fn loopback() {
             }
         });
         let actor = tokio::spawn(async move { run(core, rx, &out, events).await });
-        let bridge=if std::env::var_os("NEKODROP_MCP_LOOPBACK").is_some() {
-            let (ready,started)=tokio::sync::oneshot::channel();
-            let (done,finish)=tokio::sync::oneshot::channel();
-            let commands=tx.clone();
-            let state=observer.clone();
-            let task=tokio::spawn(async move {mcp::exercise(&commands,&state,ready,finish).await});
-            started.await.unwrap();
-            Some((done,task))
-        }else{None};
         tx.send(Action::Look(true, true)).unwrap();
         let result = tokio::time::timeout(Duration::from_secs(20), async {
             let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -2265,7 +2231,6 @@ fn loopback() {
             server.abort()
         })
         .await;
-        if let Some((done,task))=bridge {done.send(()).unwrap();task.await.unwrap();}
         tx.send(Action::Stop).unwrap();
         actor.await.unwrap().unwrap();
         let s = observer.lock().unwrap();

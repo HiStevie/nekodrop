@@ -7,9 +7,9 @@
 
 [Setup]
 AppId={{6C1F2E7A-4B8E-4E57-9C61-5E2B1D0A9F31}
-AppName=nekodrop
+AppName=NotAirDrop
 AppVersion={#AppVersion}
-AppPublisher=nekodrop project
+AppPublisher=NotAirDrop (unofficial build of nekodrop)
 DefaultDirName={autopf}\nekodrop
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
@@ -19,7 +19,7 @@ MinVersion=10.0.19041
 #ifdef WpfRollback
 OutputBaseFilename=rollback-wpf-{#AppVersion}-setup
 #else
-OutputBaseFilename=nekodrop-{#AppVersion}-setup
+OutputBaseFilename=NotAirDrop-{#AppVersion}-setup
 #endif
 OutputDir=..\build
 SolidCompression=yes
@@ -43,83 +43,76 @@ Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "uk"; MessagesFile: "compiler:Languages\Ukrainian.isl"
 
 [CustomMessages]
-Mcp=AI assistant (MCP)
-zh.Mcp=AI 助手 (MCP)
-zht.Mcp=AI 助手 (MCP)
-ServiceDisabled=nekodrop was updated. AirDrop is paused because its Windows service is disabled.%n%nTo use it again, set nekodrop AirDrop to Automatic and start it in Windows Services.
-zh.ServiceDisabled=nekodrop 已更新。Windows 服务仍处于禁用状态，AirDrop 暂停使用。%n%n如需恢复，请在 Windows「服务」中把 nekodrop AirDrop 的启动类型改为「自动」并启动。
-zht.ServiceDisabled=nekodrop 已更新。Windows 服務仍處於停用狀態，AirDrop 暫停使用。%n%n如需恢復，請在 Windows「服務」中把 nekodrop AirDrop 的啟動類型改為「自動」並啟動。
-zh.Installing=正在安装驱动、TAP 网卡、防火墙规则和 nekodrop 服务（约需 1 分钟）…
-en.Installing=Installing the driver, TAP adapter, firewall rules and the nekodrop service (about a minute)…
-zh.Failed=nekodrop 的系统组件没有装好：%n%n%1%n%n完整日志：%2
-en.Failed=nekodrop's system parts did not install:%n%n%1%n%nFull log: %2
-zh.StartNow=启动 nekodrop
-en.StartNow=Start nekodrop
+ServiceDisabled=NotAirDrop was updated. AirDrop is paused because its Windows service is disabled.%n%nTo use it again, set NotAirDrop to Automatic and start it in Windows Services.
+zh.ServiceDisabled=NotAirDrop 已更新。Windows 服务仍处于禁用状态，AirDrop 暂停使用。%n%n如需恢复，请在 Windows「服务」中把 NotAirDrop 的启动类型改为「自动」并启动。
+zht.ServiceDisabled=NotAirDrop 已更新。Windows 服務仍處於停用狀態，AirDrop 暫停使用。%n%n如需恢復，請在 Windows「服務」中把 NotAirDrop 的啟動類型改為「自動」並啟動。
+zh.Installing=正在安装驱动、TAP 网卡、防火墙规则和 NotAirDrop 服务（约需 1 分钟）…
+en.Installing=Installing the driver, TAP adapter, firewall rules and the NotAirDrop service (about a minute)…
+zh.Failed=NotAirDrop 的系统组件没有装好：%n%n%1%n%n完整日志：%2
+en.Failed=NotAirDrop's system parts did not install:%n%n%1%n%nFull log: %2
+zh.StartNow=启动 NotAirDrop
+en.StartNow=Start NotAirDrop
 zh.Desktop=创建桌面快捷方式
 en.Desktop=Create a desktop shortcut
 zh.ClashEgress=TUN 模式下自动选择 Clash 出站网卡（需要时启用）
-en.ClashEgress=Follow nekodrop Wi-Fi in Clash clients (optional for TUN)
-zht.Installing=正在安裝驅動程式、TAP 網路介面、防火牆規則及 nekodrop 服務（約需 1 分鐘）…
-zht.Failed=無法安裝 nekodrop 的系統元件：%n%n%1%n%n完整記錄：%2
-zht.StartNow=啟動 nekodrop
+en.ClashEgress=Follow NotAirDrop Wi-Fi in Clash clients (optional for TUN)
+zht.Installing=正在安裝驅動程式、TAP 網路介面、防火牆規則及 NotAirDrop 服務（約需 1 分鐘）…
+zht.Failed=無法安裝 NotAirDrop 的系統元件：%n%n%1%n%n完整記錄：%2
+zht.StartNow=啟動 NotAirDrop
 zht.Desktop=建立桌面捷徑
 zht.ClashEgress=TUN 模式下自動選擇 Clash 出站網路介面（需要時啟用）
-fr.Installing=Installation du pilote, de l’adaptateur TAP, des règles du pare-feu et du service nekodrop (environ une minute)…
-fr.Failed=Impossible d’installer les composants système de nekodrop :%n%n%1%n%nJournal complet : %2
-fr.StartNow=Lancer nekodrop
+fr.Installing=Installation du pilote, de l’adaptateur TAP, des règles du pare-feu et du service NotAirDrop (environ une minute)…
+fr.Failed=Impossible d’installer les composants système de NotAirDrop :%n%n%1%n%nJournal complet : %2
+fr.StartNow=Lancer NotAirDrop
 fr.Desktop=Créer un raccourci sur le bureau
-fr.ClashEgress=Suivre le Wi-Fi de nekodrop dans Clash (option pour TUN)
-es.Installing=Instalando el controlador, el adaptador TAP, las reglas del firewall y el servicio de nekodrop (aprox. un minuto)…
-es.Failed=No se pudieron instalar los componentes del sistema de nekodrop:%n%n%1%n%nRegistro completo: %2
-es.StartNow=Iniciar nekodrop
+fr.ClashEgress=Suivre le Wi-Fi de NotAirDrop dans Clash (option pour TUN)
+es.Installing=Instalando el controlador, el adaptador TAP, las reglas del firewall y el servicio de NotAirDrop (aprox. un minuto)…
+es.Failed=No se pudieron instalar los componentes del sistema de NotAirDrop:%n%n%1%n%nRegistro completo: %2
+es.StartNow=Iniciar NotAirDrop
 es.Desktop=Crear un acceso directo en el escritorio
-es.ClashEgress=Seguir el Wi-Fi de nekodrop en Clash (opcional para TUN)
-ko.Installing=드라이버, TAP 어댑터, 방화벽 규칙 및 nekodrop 서비스를 설치하는 중입니다(약 1분 소요)…
-ko.Failed=nekodrop 시스템 구성 요소를 설치하지 못했습니다.%n%n%1%n%n전체 로그: %2
-ko.StartNow=nekodrop 실행
+es.ClashEgress=Seguir el Wi-Fi de NotAirDrop en Clash (opcional para TUN)
+ko.Installing=드라이버, TAP 어댑터, 방화벽 규칙 및 NotAirDrop 서비스를 설치하는 중입니다(약 1분 소요)…
+ko.Failed=NotAirDrop 시스템 구성 요소를 설치하지 못했습니다.%n%n%1%n%n전체 로그: %2
+ko.StartNow=NotAirDrop 실행
 ko.Desktop=바탕 화면 바로 가기 만들기
-ko.ClashEgress=Clash에서 nekodrop Wi-Fi 자동 선택 (TUN 사용 시 선택 사항)
-ja.Installing=ドライバー、TAP アダプター、ファイアウォール規則、nekodrop サービスをインストールしています（約 1 分）…
-ja.Failed=nekodrop のシステムコンポーネントをインストールできませんでした。%n%n%1%n%n完全なログ：%2
-ja.StartNow=nekodrop を起動
+ko.ClashEgress=Clash에서 NotAirDrop Wi-Fi 자동 선택 (TUN 사용 시 선택 사항)
+ja.Installing=ドライバー、TAP アダプター、ファイアウォール規則、NotAirDrop サービスをインストールしています（約 1 分）…
+ja.Failed=NotAirDrop のシステムコンポーネントをインストールできませんでした。%n%n%1%n%n完全なログ：%2
+ja.StartNow=NotAirDrop を起動
 ja.Desktop=デスクトップにショートカットを作成
-ja.ClashEgress=Clash で nekodrop の Wi-Fi に追従（TUN 利用時のオプション）
-ru.Installing=Установка драйвера, адаптера TAP, правил брандмауэра и службы nekodrop (около минуты)…
-ru.Failed=Не удалось установить системные компоненты nekodrop:%n%n%1%n%nПолный журнал: %2
-ru.StartNow=Запустить nekodrop
+ja.ClashEgress=Clash で NotAirDrop の Wi-Fi に追従（TUN 利用時のオプション）
+ru.Installing=Установка драйвера, адаптера TAP, правил брандмауэра и службы NotAirDrop (около минуты)…
+ru.Failed=Не удалось установить системные компоненты NotAirDrop:%n%n%1%n%nПолный журнал: %2
+ru.StartNow=Запустить NotAirDrop
 ru.Desktop=Создать ярлык на рабочем столе
-ru.ClashEgress=Следовать за Wi-Fi nekodrop в клиентах Clash (для режима TUN)
-ru.ServiceDisabled=nekodrop обновлён. AirDrop приостановлен, потому что его служба Windows отключена.%n%nЧтобы снова пользоваться им, выберите для службы nekodrop AirDrop тип запуска «Автоматически» и запустите её в «Службах» Windows.
-uk.Installing=Встановлення драйвера, адаптера TAP, правил брандмауера та служби nekodrop (близько хвилини)…
-uk.Failed=Не вдалося встановити системні компоненти nekodrop:%n%n%1%n%nПовний журнал: %2
-uk.StartNow=Запустити nekodrop
+ru.ClashEgress=Следовать за Wi-Fi NotAirDrop в клиентах Clash (для режима TUN)
+ru.ServiceDisabled=NotAirDrop обновлён. AirDrop приостановлен, потому что его служба Windows отключена.%n%nЧтобы снова пользоваться им, выберите для службы NotAirDrop тип запуска «Автоматически» и запустите её в «Службах» Windows.
+uk.Installing=Встановлення драйвера, адаптера TAP, правил брандмауера та служби NotAirDrop (близько хвилини)…
+uk.Failed=Не вдалося встановити системні компоненти NotAirDrop:%n%n%1%n%nПовний журнал: %2
+uk.StartNow=Запустити NotAirDrop
 uk.Desktop=Створити ярлик на робочому столі
-uk.ClashEgress=Стежити за Wi-Fi nekodrop у клієнтах Clash (для режиму TUN)
-uk.ServiceDisabled=nekodrop оновлено. AirDrop призупинено, бо його службу Windows вимкнено.%n%nЩоб знову користуватися ним, установіть для служби nekodrop AirDrop тип запуску «Автоматично» і запустіть її в «Службах» Windows.
+uk.ClashEgress=Стежити за Wi-Fi NotAirDrop у клієнтах Clash (для режиму TUN)
+uk.ServiceDisabled=NotAirDrop оновлено. AirDrop призупинено, бо його службу Windows вимкнено.%n%nЩоб знову користуватися ним, установіть для служби NotAirDrop тип запуску «Автоматично» і запустіть її в «Службах» Windows.
 
 [Tasks]
-#ifndef WpfRollback
-Name: "mcp"; Description: "{cm:Mcp}"
-#endif
 Name: "desktop"; Description: "{cm:Desktop}"
 
 [Files]
 #ifdef WpfRollback
 Source: "..\build\stage-wpf\*"; DestDir: "{tmp}\nekodrop-stage"; Flags: recursesubdirs ignoreversion deleteafterinstall
 #else
-Source: "..\build\stage\nekodrop-mcp.exe"; DestDir: "{tmp}\nekodrop-stage"; Tasks: mcp; Flags: ignoreversion deleteafterinstall
-Source: "..\build\stage\*"; Excludes: "nekodrop-mcp.exe"; DestDir: "{tmp}\nekodrop-stage"; Flags: recursesubdirs ignoreversion deleteafterinstall
+Source: "..\build\stage\*"; DestDir: "{tmp}\nekodrop-stage"; Flags: recursesubdirs ignoreversion deleteafterinstall
 #endif
 
 [Icons]
 ; The AppUserModelID lets Windows show nekodrop's notifications under its own name.
 ; All Start menu entries live in one nekodrop folder (#326).
-Name: "{autoprograms}\nekodrop\nekodrop"; Filename: "{app}\nekodrop.exe"; AppUserModelID: "nekodrop.app"
-Name: "{autodesktop}\nekodrop"; Filename: "{app}\nekodrop.exe"; AppUserModelID: "nekodrop.app"; Tasks: desktop
+Name: "{autoprograms}\NotAirDrop\NotAirDrop"; Filename: "{app}\nekodrop.exe"; AppUserModelID: "nekodrop.app"
+Name: "{autodesktop}\NotAirDrop"; Filename: "{app}\nekodrop.exe"; AppUserModelID: "nekodrop.app"; Tasks: desktop
 ; One-click rollback: gives the Wi-Fi card back to Intel's driver (restore.ps1).
-Name: "{autoprograms}\nekodrop\nekodrop - restore Windows Wi-Fi"; Filename: "{app}\restore.cmd"; IconFilename: "{sys}\netshell.dll"; IconIndex: 0
+Name: "{autoprograms}\NotAirDrop\NotAirDrop - restore Windows Wi-Fi"; Filename: "{app}\restore.cmd"; IconFilename: "{sys}\netshell.dll"; IconIndex: 0
 ; Diagnostic report for bug reports: logs and system details, redacted (report.ps1).
-Name: "{autoprograms}\nekodrop\nekodrop - diagnostic report"; Filename: "{app}\report.cmd"; IconFilename: "{sys}\imageres.dll"; IconIndex: 76
+Name: "{autoprograms}\NotAirDrop\NotAirDrop - diagnostic report"; Filename: "{app}\report.cmd"; IconFilename: "{sys}\imageres.dll"; IconIndex: 76
 
 [InstallDelete]
 ; Versions before 2.7.7 put the shortcuts straight into Programs.

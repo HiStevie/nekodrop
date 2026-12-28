@@ -668,7 +668,7 @@ impl Ui {
             visible = ((width - base) / strip.max(1.)).clamp(0., 1.);
             moving_strip = Some(strip);
         }
-        let show_mcp = self.demo || mcp::installed();
+        let show_mcp = false; // NotAirDrop has no MCP server.
         let demo = self.demo;
         // The press and release of a fast click can both arrive before the
         // next paint. Always listen for release, including outside the rail.

@@ -61,8 +61,6 @@ jobs:
           checks = [
               ('rust/crates/nekodrop-core/src/platform_hooks.rs', re.search(r'pub const APP_VERSION: &str = "([^"]+)"', read('rust/crates/nekodrop-core/src/platform_hooks.rs'))),
               ('rust/crates/nekodrop-cli/src/lib.rs', re.search(r'nekodrop_core::APP_VERSION != "([^"]+)"', read('rust/crates/nekodrop-cli/src/lib.rs'))),
-              ('rust/crates/nekodrop-mcp/Cargo.toml', re.search(r'^version = "([^"]+)"', read('rust/crates/nekodrop-mcp/Cargo.toml'), re.M)),
-              ('rust/Cargo.lock', re.search(r'\[\[package\]\]\nname = "nekodrop-mcp"\nversion = "([^"]+)"', read('rust/Cargo.lock'))),
           ]
           tauri_ver = json.loads(read('rust/crates/nekodrop-desktop/tauri.conf.json'))['version']
           bad = [f'tauri.conf.json={tauri_ver}'] if tauri_ver != ver else []

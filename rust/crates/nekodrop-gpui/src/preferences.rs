@@ -432,7 +432,6 @@ impl Ui {
             4 => return self.modules(cx),
             5 => return self.store(cx),
             6 => return self.hardware_page(cx),
-            8 => return self.mcp_page(cx),
             i if i >= apps::FIRST => return self.app_page(cx),
             7 => {
                 let mut top = 16.;
@@ -683,7 +682,7 @@ impl Ui {
                 ),
             );
             list = list.child(panel(230., mid - 21., 92., 42., 8., CARD));
-            list = list.child(center(276., mid, 88., "nekodrop", 11.5, INK));
+            list = list.child(center(276., mid, 88., "NotAirDrop", 11.5, INK));
             for (i, e) in srcs.iter().enumerate() {
                 let by = lane_y(i) - 18.;
                 list = list

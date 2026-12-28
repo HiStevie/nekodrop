@@ -1,3 +1,7 @@
+> [!IMPORTANT]
+> **NotAirDrop is an unofficial, modified build of [nekodrop](https://github.com/zheznanohana/nekodrop) v3.7.4** for personal use (GPL-2.0, changed December 2026).
+> The MCP server is removed, update checks are off and the visible name is changed. Internal file, service and folder names are still `nekodrop`. Do not report problems with this build to the original project. The original README follows.
+
 <p align="center">
   <img src="app/assets/nekodrop.png" width="128" alt="nekodrop">
 </p>

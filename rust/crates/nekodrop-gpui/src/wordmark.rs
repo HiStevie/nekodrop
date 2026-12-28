@@ -317,13 +317,13 @@ fn age(now: Instant, then: Instant) -> f32 {
     now.saturating_duration_since(then).as_secs_f32()
 }
 
-// The letters are plain strokes on a 861 x 206 board, so they follow the
+// The letters are plain strokes on a 1002 x 206 board, so they follow the
 // theme's colours and stay sharp at every scale. No font is involved.
 const LEFT: f32 = 12.;
 const TOP: f32 = 34.;
-const WIDE: f32 = 861.;
+const WIDE: f32 = 1002.;
 const TALL: f32 = 206.;
-const EYES: [f32; 2] = [368., 680.];
+const EYES: [f32; 2] = [158., 821.];
 const LEVEL: f32 = 140.;
 
 /// The cut of the word: thin, small and a little grey among hairlines, bold
@@ -346,7 +346,7 @@ impl Cut {
             stroke: mix(17., 24.),
             eye: mix(51., 54.),
             ring: mix(8.5, 10.),
-            width: mix(84., 100.).round(),
+            width: mix(98., 116.).round(),
             fade: mix(0.5, 0.),
         }
     }
@@ -361,23 +361,30 @@ enum Pen {
 }
 use Pen::{Arc, Line, To};
 #[rustfmt::skip]
-const LETTERS: [&[Pen]; 10] = [
-    // n. Its arch, like every bowl here, runs into the stem without a spur.
-    &[To(0., 180.), Line(0., 138.), Arc(38., 76., 138., false, true), Line(76., 180.)],
-    // e
-    &[To(116., 140.), Line(196., 140.)],
-    &[To(196., 140.), Arc(40., 177.2, 173.9, true, false)],
-    // k
-    &[To(237., 46.), Line(237., 180.)],
-    &[To(237., 141.), Line(250., 141.)],
-    &[To(294., 100.), Line(250., 141.)],
-    &[To(250., 141.), Line(294., 180.)],
-    // d
-    &[To(525., 46.), Line(525., 140.), Arc(40., 445., 140., false, true), Arc(40., 525., 140., false, true)],
+const LETTERS: [&[Pen]; 15] = [
+    // N
+    &[To(0., 180.), Line(0., 46.)],
+    &[To(0., 46.), Line(84., 180.)],
+    &[To(84., 180.), Line(84., 46.)],
+    // t, after the first eye
+    &[To(255., 62.), Line(255., 180.)],
+    &[To(232., 100.), Line(279., 100.)],
+    // A
+    &[To(314., 180.), Line(362., 46.)],
+    &[To(362., 46.), Line(410., 180.)],
+    &[To(330., 136.), Line(394., 136.)],
+    // i
+    &[To(450., 100.), Line(450., 180.)],
+    &[To(450., 56.), Line(450., 57.)],
     // r
-    &[To(570., 180.), Line(570., 140.), Arc(40., 612., 100.05, false, true)],
-    // p
-    &[To(757., 228.), Line(757., 140.), Arc(40., 837., 140., false, true), Arc(40., 757., 140., false, true)],
+    &[To(494., 180.), Line(494., 140.), Arc(40., 536., 100.05, false, true)],
+    // D
+    &[To(580., 46.), Line(580., 180.)],
+    &[To(580., 46.), Line(600., 46.), Arc(67., 600., 180., false, true), Line(580., 180.)],
+    // r
+    &[To(711., 180.), Line(711., 140.), Arc(40., 753., 100.05, false, true)],
+    // p, after the second eye
+    &[To(898., 228.), Line(898., 140.), Arc(40., 978., 140., false, true), Arc(40., 898., 140., false, true)],
 ];
 
 #[derive(Clone, Copy)]

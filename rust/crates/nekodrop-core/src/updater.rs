@@ -648,10 +648,16 @@ fn installed_floor(version: &str) -> NumericVersion {
     v
 }
 
-/// Checks GitHub for updates against [`crate::APP_VERSION`].
-pub async fn check_updates(include_preview: bool, cache_path: &Path) -> CheckResult {
-    let current = installed_floor(crate::APP_VERSION);
-    check_updates_with(current, include_preview, cache_path, &UpdateEndpoints::default()).await
+/// NotAirDrop never asks for updates: the only releases to find are the
+/// original project's, and installing one would replace this build.
+pub async fn check_updates(_include_preview: bool, _cache_path: &Path) -> CheckResult {
+    CheckResult {
+        status: CheckStatus::UpToDate,
+        release: None,
+        newer_tag: None,
+        page_url: None,
+        detail: Some("updates are off in NotAirDrop".into()),
+    }
 }
 
 /// Checks for updates using custom `current` version and [`UpdateEndpoints`].
