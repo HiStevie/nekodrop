@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! The name in the title bar. Its two o's are cat eyes, and the eyes show
-//! what the app is doing. A click opens the quick menu.
+//! The name in the title bar and the dot after it. The dot moves like an eye
+//! and shows what the app is doing. A click opens the quick menu.
 use super::*;
 use nekodrop_core::l10n::L;
 use std::{collections::HashMap, sync::atomic::{AtomicU32, Ordering::Relaxed}, time::Duration};
@@ -216,16 +216,16 @@ fn pose(mood: Mood, t: Option<f32>, slit: f32) -> Pose {
         }
         Wink => [1. - blink(4.), 0., slit, 0., 0., 1., 0.],
         Offered => {
-            let p = if still { 22. } else { 22. + 3. * (TAU * t / 1.2).sin() };
+            let p = if still { 22. } else { 20. + 10. * (TAU * t / 1.2).sin() };
             [1., 1., p, 0., 0., 1., 0.]
         }
         Receiving => {
-            let y = if still { 8. } else { 7. + 2.5 * (TAU * t / 1.4).sin() };
-            [1., 1., 26., 0., y, 1., 0.]
+            let y = if still { 0. } else { 10. * (TAU * t / 1.4).sin() };
+            [1., 1., 14., 0., y, 1., 0.]
         }
         Sending => {
-            let y = if still { -8. } else { -7. - 2.5 * (TAU * t / 1.4).sin() };
-            [1., 1., 20., 0., y, 1., 0.]
+            let y = if still { 0. } else { -10. * (TAU * t / 1.4).sin() };
+            [1., 1., 14., 0., y, 1., 0.]
         }
         Happy => [0., 0., slit, 0., 0., -1., 0.],
         Sad => [0., 0., slit, 0., 0., 0., 1.],
@@ -317,90 +317,64 @@ fn age(now: Instant, then: Instant) -> f32 {
     now.saturating_duration_since(then).as_secs_f32()
 }
 
-// The letters are plain strokes on a 1002 x 206 board, so they follow the
-// theme's colours and stay sharp at every scale. No font is involved.
-const LEFT: f32 = 12.;
-const TOP: f32 = 34.;
-const WIDE: f32 = 1002.;
-const TALL: f32 = 206.;
-const EYES: [f32; 2] = [158., 821.];
-const LEVEL: f32 = 140.;
+// The name is set in Corbel, which comes with Windows; without it GPUI picks
+// the system face. The dot is drawn on a board where an open eye is 51 high.
+const FACE: &str = "Corbel";
+const EYE: f32 = 51.;
+/// Radius of the open dot in pixels.
+const DOT: f32 = 3.6;
+const STROKE: f32 = 23.;
+/// Room for the dot after the name, with its sideways glances.
+const ROOM: f32 = 16.;
+/// Half-width of a resting pupil in `Pose`. The dot has no pupil, so it grows
+/// with it instead.
+const SLIT: f32 = 10.;
 
-/// The cut of the word: thin, small and a little grey among hairlines, bold
-/// among thick borders.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Cut {
-    stroke: f32,
-    /// Radius of an open eye, a little over the letters so that it looks as tall.
-    eye: f32,
-    ring: f32,
-    /// Width of the whole word in pixels.
-    width: f32,
-    /// How far the letters fade from the text colour to the secondary one.
-    fade: f32,
+fn name_size() -> f32 {
+    // A little larger among thick borders.
+    17.5 + parts::weight()
 }
-impl Cut {
-    fn new(weight: f32) -> Self {
-        let mix = |light: f32, bold: f32| light + (bold - light) * weight;
-        Self {
-            stroke: mix(17., 24.),
-            eye: mix(51., 54.),
-            ring: mix(8.5, 10.),
-            width: mix(98., 116.).round(),
-            fade: mix(0.5, 0.),
-        }
+
+/// "NotAirDrop" with "Air" in the accent colour.
+fn name_line(win: &Window) -> ShapedLine {
+    let run = |text: &str, color: u32| TextRun {
+        len: text.len(),
+        font: Font { weight: FontWeight::BOLD, ..font(FACE) },
+        color: rgb(color).into(),
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    win.text_system().shape_line(
+        "NotAirDrop".into(),
+        px(name_size()),
+        &[run("Not", INK), run("Air", TEAL), run("Drop", INK)],
+        None,
+    )
+}
+
+/// Colour of the dot: ready, busy, wrong or off.
+fn tone(mood: Mood) -> u32 {
+    use Mood::*;
+    match mood {
+        Ready | Looking | Drowsy | Happy => GREEN,
+        Offered | Receiving | Sending => TEAL,
+        Trouble | Sad => RED,
+        Asleep | Waking | Wink => SUB,
     }
 }
-
-#[derive(Clone, Copy)]
-enum Pen {
-    To(f32, f32),
-    Line(f32, f32),
-    /// An arc: radius, end point, long way round, clockwise.
-    Arc(f32, f32, f32, bool, bool),
-}
-use Pen::{Arc, Line, To};
-#[rustfmt::skip]
-const LETTERS: [&[Pen]; 15] = [
-    // N
-    &[To(0., 180.), Line(0., 46.)],
-    &[To(0., 46.), Line(84., 180.)],
-    &[To(84., 180.), Line(84., 46.)],
-    // t, after the first eye
-    &[To(255., 62.), Line(255., 180.)],
-    &[To(232., 100.), Line(279., 100.)],
-    // A
-    &[To(314., 180.), Line(362., 46.)],
-    &[To(362., 46.), Line(410., 180.)],
-    &[To(330., 136.), Line(394., 136.)],
-    // i
-    &[To(450., 100.), Line(450., 180.)],
-    &[To(450., 56.), Line(450., 57.)],
-    // r
-    &[To(494., 180.), Line(494., 140.), Arc(40., 536., 100.05, false, true)],
-    // D
-    &[To(580., 46.), Line(580., 180.)],
-    &[To(580., 46.), Line(600., 46.), Arc(67., 600., 180., false, true), Line(580., 180.)],
-    // r
-    &[To(711., 180.), Line(711., 140.), Arc(40., 753., 100.05, false, true)],
-    // p, after the second eye
-    &[To(898., 228.), Line(898., 140.), Arc(40., 978., 140., false, true), Arc(40., 898., 140., false, true)],
-];
 
 #[derive(Clone, Copy)]
 struct Board {
-    origin: Point<Pixels>,
+    /// The middle of the dot at rest.
+    centre: Point<Pixels>,
     k: f32,
-    cut: Cut,
 }
 impl Board {
     fn at(self, x: f32, y: f32) -> Point<Pixels> {
-        self.origin + point(px((x + LEFT) * self.k), px((y - TOP) * self.k))
+        self.centre + point(px(x * self.k), px(y * self.k))
     }
     fn ellipse(self, win: &mut Window, x: f32, y: f32, rx: f32, ry: f32, c: Rgba) {
-        if rx <= 0.5 || ry <= 0.5 {
-            return;
-        }
         let radii = point(px(rx * self.k), px(ry * self.k));
         let mut path = PathBuilder::fill();
         path.move_to(self.at(x - rx, y));
@@ -411,108 +385,54 @@ impl Board {
             win.paint_path(shape, c)
         }
     }
-    fn dot(self, win: &mut Window, x: f32, y: f32, c: Rgba) {
-        self.ellipse(win, x, y, self.cut.stroke / 2., self.cut.stroke / 2., c)
-    }
-    fn stroke(self, win: &mut Window, pens: &[Pen], c: Rgba) {
-        let mut path = PathBuilder::stroke(px(self.cut.stroke * self.k));
-        let (mut first, mut last) = ((0., 0.), (0., 0.));
-        for pen in pens {
-            match *pen {
-                To(x, y) => {
-                    path.move_to(self.at(x, y));
-                    first = (x, y);
-                    last = first;
-                }
-                Line(x, y) => {
-                    path.line_to(self.at(x, y));
-                    last = (x, y);
-                }
-                Arc(r, x, y, long, sweep) => {
-                    let radii = point(px(r * self.k), px(r * self.k));
-                    path.arc_to(radii, px(0.), long, sweep, self.at(x, y));
-                    last = (x, y);
-                }
-            }
-        }
+    /// A closed eye: an arc, or a bracket while it squints.
+    fn lid(self, win: &mut Window, bow: f32, squint: f32, c: Rgba) {
+        let mut path = PathBuilder::stroke(px(STROKE * self.k));
+        let ends = if squint > 0.02 {
+            let ends = [(-32., -28. * squint), (-32., 28. * squint)];
+            path.move_to(self.at(ends[0].0, ends[0].1));
+            path.line_to(self.at(32., 0.));
+            path.line_to(self.at(ends[1].0, ends[1].1));
+            ends
+        } else {
+            // A smile sits lower at its ends, so both arcs look centred.
+            let y = -bow * 0.35;
+            path.move_to(self.at(-43., y));
+            path.curve_to(self.at(43., y), self.at(0., y + bow));
+            [(-43., y), (43., y)]
+        };
         if let Ok(shape) = path.build() {
             win.paint_path(shape, c)
         }
         // Round ends: GPUI's stroke has square ones.
-        for (x, y) in [first, last] {
-            self.dot(win, x, y, c)
+        for (x, y) in ends {
+            self.ellipse(win, x, y, STROKE / 2., STROKE / 2., c)
         }
     }
-    /// A closed eye: an arc, or a bracket while it squints.
-    fn lid(self, win: &mut Window, x: f32, bow: f32, squint: f32, left: bool, c: Rgba) {
-        let (from, mid, to) = if squint > 0.02 {
-            let (tip, back) = if left { (x + 32., x - 32.) } else { (x - 32., x + 32.) };
-            ((back, LEVEL - 28. * squint), (tip, LEVEL), (back, LEVEL + 28. * squint))
-        } else {
-            // A smile sits lower at its ends, so both arcs look centred.
-            let y = LEVEL - bow * 0.35;
-            ((x - 43., y), (x, y + bow), (x + 43., y))
-        };
-        let mut path = PathBuilder::stroke(px(self.cut.stroke * self.k));
-        path.move_to(self.at(from.0, from.1));
-        if squint > 0.02 {
-            path.line_to(self.at(mid.0, mid.1));
-            self.dot(win, mid.0, mid.1, c);
-            if let Ok(shape) = path.build() {
-                win.paint_path(shape, c)
-            }
-            path = PathBuilder::stroke(px(self.cut.stroke * self.k));
-            path.move_to(self.at(mid.0, mid.1));
-            path.line_to(self.at(to.0, to.1));
-        } else {
-            path.curve_to(self.at(to.0, to.1), self.at(mid.0, mid.1));
-        }
-        if let Ok(shape) = path.build() {
-            win.paint_path(shape, c)
-        }
-        for (x, y) in [from, to] {
-            self.dot(win, x, y, c)
-        }
-    }
-    fn eye(self, win: &mut Window, i: usize, p: &Pose, ink: Rgba, iris: Rgba, pupil: Rgba) {
+    fn eye(self, win: &mut Window, p: &Pose, c: Rgba) {
         // Below this the eye is a line, and the line bends.
         const LINE: f32 = 0.15;
-        let Cut { stroke, eye, ring, .. } = self.cut;
-        let (x, open) = (EYES[i], p[i]);
+        let open = p[0];
         if open < LINE {
             let shut = 1. - open / LINE;
-            return self.lid(win, x, 44. * shut * p[5], shut * p[6], i == 0, ink);
+            return self.lid(win, 44. * shut * p[5], shut * p[6], c);
         }
-        let ry = stroke / 2. + (eye - stroke / 2.) * ((open - LINE) / (1. - LINE)).min(1.);
-        let inner = ry - ring;
-        self.ellipse(win, x, LEVEL, eye, ry, ink);
-        self.ellipse(win, x, LEVEL, eye - ring, inner, iris);
-        // The pupil never leaves the iris, however far the eye looks.
-        // Round pupils: NotAirDrop's eyes are not a cat's.
-        let wide = p[2] + 8.;
-        let tall = wide.min(inner - 5.);
-        let dy = p[4].clamp(-(inner - tall).max(0.), (inner - tall).max(0.));
-        self.ellipse(win, x + p[3], LEVEL + dy, wide, tall, pupil);
+        let grow = 1. + (p[2] - SLIT) / 60.;
+        let ry = STROKE / 2. + (EYE - STROKE / 2.) * ((open - LINE) / (1. - LINE)).min(1.);
+        self.ellipse(win, p[3] * 1.8, p[4] * 2., EYE * grow, ry * grow, c);
     }
 }
 
-/// The word itself, centred on `y`.
-fn word(x: f32, y: f32, cut: Cut, pose: Pose, iris: u32, pupil: u32) -> Div {
-    let width = cut.width;
-    let k = width / WIDE;
-    let height = TALL * k;
-    let (ink, iris, pupil) = (
-        gpui::rgb(skin::mix(skin::raw(INK), skin::raw(SUB), cut.fade)), gpui::rgb(iris), gpui::rgb(pupil),
-    );
-    at(x, y - height / 2., width, height).child(
-        canvas(|_, _, _| (), move |b, _, win, _| {
-            let board = Board { origin: b.origin, k, cut };
-            for pens in LETTERS {
-                board.stroke(win, pens, ink)
-            }
-            for i in 0..2 {
-                board.eye(win, i, &pose, ink, iris, pupil)
-            }
+/// The name and its dot, centred on `y`.
+fn word(x: f32, y: f32, line: ShapedLine, pose: Pose, color: u32) -> Div {
+    const HEIGHT: f32 = 26.;
+    let letters = f32::from(line.width);
+    let color = rgb(color);
+    at(x, y - HEIGHT / 2., letters + ROOM, HEIGHT).child(
+        canvas(|_, _, _| (), move |b, _, win, cx| {
+            let _ = line.paint(b.origin, px(HEIGHT), win, cx);
+            let centre = b.origin + point(px(letters + ROOM / 2. + 1.), px(HEIGHT / 2. + 1.));
+            Board { centre, k: DOT / EYE }.eye(win, &pose, color)
         })
         .size_full(),
     )
@@ -527,7 +447,7 @@ pub fn left() -> f32 {
 /// where the bar can be dragged.
 static RIGHT: AtomicU32 = AtomicU32::new(0);
 pub fn right() -> f32 {
-    f32::from_bits(RIGHT.load(Relaxed)).max(left() + Cut::new(0.).width)
+    f32::from_bits(RIGHT.load(Relaxed)).max(left() + 110.)
 }
 
 impl Ui {
@@ -566,9 +486,8 @@ impl Ui {
         let flash = self.gaze.flash;
         let mood = flash.map(|f| f.0).or_else(|| active(&self.state.devices)).unwrap_or(calm);
         let mood = self.gaze.forced.unwrap_or(mood);
-        let (iris, pupil, slit) = skin::eyes(mood == Mood::Trouble);
         let animate = win.is_window_active();
-        let (pose, moving, pause) = self.gaze.frame(mood, slit, animate, self.still, now);
+        let (pose, moving, pause) = self.gaze.frame(mood, SLIT, animate, self.still, now);
         if moving {
             win.request_animation_frame();
         }
@@ -592,12 +511,13 @@ impl Ui {
         // A theme with its own brand picture keeps it, in front of the name.
         let art = parts::brand_art(17., 14., 22.);
         let start = if art.is_some() { 32. } else { 6. };
-        let cut = Cut::new(parts::weight());
+        let line = name_line(win);
+        let name_w = (f32::from(line.width) + ROOM).ceil();
         let text = words.map(|key| L::t(key)).unwrap_or_default();
         let text_w = if text.is_empty() { 0. } else {
             (pages::measure_text(cx, &text, 12., FontWeight::NORMAL) + 10.).clamp(24., 112.)
         };
-        let full = start + cut.width + text_w + 20.;
+        let full = start + name_w + text_w + 20.;
         let x = left();
         RIGHT.store((x + full).to_bits(), Relaxed);
         let entry = at(x, header_y + 6., full, 28.)
@@ -605,10 +525,10 @@ impl Ui {
             .when(opened, |d| d.bg(rgb(TINT)))
             .hover(|s| s.bg(rgb(TINT)))
             .children(art)
-            .child(word(start, 14., cut, pose, iris, pupil))
+            .child(word(start, 14., line, pose, tone(mood)))
             .when(text_w > 0., |d| {
                 let color = if calm == Mood::Trouble { RED } else { SUB };
-                d.child(txt(start + cut.width + 8., 14., text_w - 6., text, 12., color))
+                d.child(txt(start + name_w + 8., 14., text_w - 6., text, 12., color))
             })
             .child(icon(full - 10., 14., if opened { "\u{e70e}" } else { "\u{e70d}" }, 8., SUB));
         // The rest of the bar, up to the appearance button, moves the window.
