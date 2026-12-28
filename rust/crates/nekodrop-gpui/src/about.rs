@@ -45,7 +45,6 @@ fn cat(accent: Rgba) -> String {
         )
         .replace("#FFFFFF", &tint(accent, 0x121126, 0.72))
         .replace("#111111", "#ffffff")
-        .replace("r=\"1.75\"", "r=\"1.34\"")
 }
 
 struct Art {
@@ -504,14 +503,14 @@ fn launch_logs() -> &'static str {
 mod tests {
     use super::*;
     #[::core::prelude::v1::test]
-    fn theme_assets_have_resolved_colors_and_scaled_cat() {
+    fn theme_assets_have_resolved_colors_and_scaled_mark() {
         let teal = gpui::rgb(TEAL);
         let rose = gpui::rgb(0xfb7185);
         assert_ne!(landscape(teal), landscape(rose));
         assert!(!landscape(teal).contains("var("));
         let svg = cat(teal);
         assert!(svg.contains("viewBox=\"-6 -6 44 44\""));
-        assert_eq!(svg.matches("r=\"1.34\"").count(), 2);
+        assert!(svg.contains("stroke-width=\"1.9\"") && !svg.contains("#FFFFFF"));
         assert!(svg.contains("#ffffff"));
         assert_ne!(svg, cat(rose));
     }

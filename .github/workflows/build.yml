@@ -78,7 +78,7 @@ jobs:
         working-directory: ui
         run: npm ci --no-fund --no-audit && npm run typecheck && npm run build
       - name: Test Rust workspace
-        run: cargo test --manifest-path rust\Cargo.toml --locked --workspace
+        run: cargo test --manifest-path rust\Cargo.toml --locked --workspace --no-fail-fast
       - name: Desktop migration and AppContainer transport smoke
         env:
           PYTHONUTF8: '1'
@@ -465,7 +465,7 @@ jobs:
       - name: Rust backend workspace tests
         if: github.ref != 'refs/heads/feat/rust-frontend-migration'
         shell: pwsh
-        run: cargo test --manifest-path rust\Cargo.toml --locked --workspace
+        run: cargo test --manifest-path rust\Cargo.toml --locked --workspace --no-fail-fast
       - name: Build native sample module
         shell: pwsh
         run: cargo build --locked --manifest-path rust/Cargo.toml -p nekodrop-transfer --example folder-drop

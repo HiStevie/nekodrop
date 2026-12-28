@@ -206,7 +206,7 @@ jobs:
           } else {
             cargo test --manifest-path rust\Cargo.toml --locked `
               -p nekodrop-core -p nekodrop-desktop -p nekodrop-engine `
-              -p nekodrop-gpui -p nekodrop-win-platform -p nekodrop-win-shell
+              -p nekodrop-gpui -p nekodrop-win-platform -p nekodrop-win-shell --no-fail-fast
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
