@@ -1837,7 +1837,6 @@ async fn run(
                     }
                 }
                 if counter % 25 == 1 {
-                    dirty |= access.expire(&mut s.mcp);
                     if !s.mcp.tune{access.restore(&d);}
                     access.buffers.tick(&d,s.mcp.tune);
                     if s.mcp.trial!=access.buffers.active(){s.mcp.trial=access.buffers.active();dirty=true;}

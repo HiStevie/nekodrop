@@ -7,7 +7,7 @@ use super::{Desktop, Snapshot, TransferTrace};
 use serde_json::{Value, json};
 use std::{
     io,
-    time::{Duration, Instant},
+    time::Instant,
 };
 
 mod buffers;
