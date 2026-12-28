@@ -41,6 +41,15 @@ pub const DECLINED_STATUS: u16 = 401;
 pub const MAX_NAME_CHARS: usize = 63;
 pub const MAX_CONCURRENT_UPLOADS: usize = 2;
 pub const READ_IDLE_TIMEOUT: Duration = Duration::from_secs(120);
+/// Silence in the middle of a chunk. A sender may pause between chunks to
+/// prepare the next file, but bytes it has announced are already on their way.
+/// An iPhone that cancels just goes quiet.
+const MID_CHUNK_IDLE: Duration = if cfg!(test) { Duration::from_secs(1) } else { Duration::from_secs(20) };
+/// While a file comes in, ask a silent phone every second whether it still has
+/// the connection. A closed one is refused at once; Windows gives up on one
+/// that is gone after ten questions.
+const PROBE_AFTER: Duration = Duration::from_secs(3);
+const PROBE_EVERY: Duration = Duration::from_secs(1);
 pub const INITIAL_READ: Duration = Duration::from_secs(60);
 pub const MIN_READ_BYTES_PER_SECOND: f64 = 64.0 * 1024.0;
 pub const COMPLETE_CHUNK_WAIT: Duration = Duration::from_millis(40);
@@ -307,6 +316,19 @@ pub fn tune_socket(sock: &TcpStream) {
     }
 }
 
+/// Only during an upload: a phone waiting for an answer to /Ask may doze.
+fn probe_peer(sock: &TcpStream, on: bool) {
+    let r = SockRef::from(sock);
+    let done = if on {
+        r.set_tcp_keepalive(&socket2::TcpKeepalive::new().with_time(PROBE_AFTER).with_interval(PROBE_EVERY))
+    } else {
+        r.set_keepalive(false)
+    };
+    if let Err(e) = done {
+        log::debug!("receiver keepalive: {e}");
+    }
+}
+
 fn is_port_blocked(e: &io::Error) -> bool {
     matches!(e.kind(), io::ErrorKind::AddrInUse | io::ErrorKind::PermissionDenied)
         || matches!(e.raw_os_error(), Some(10013 | 10048))
@@ -570,10 +592,12 @@ async fn serve_tls(
                     .await;
             }
             "POST" if path == "/Upload" => {
+                probe_peer(conn.io.get_ref().0, true);
                 let keep = handle_upload(&mut conn, &head, &mut accepted, &peer_ip, &settings, &incoming, &mut stop_rx).await;
                 if !keep {
                     break;
                 }
+                probe_peer(conn.io.get_ref().0, false);
             }
             "POST" if path == "/Discover" || path == "/Ask" => {
                 if head.header("Expect").is_some_and(|v| v.eq_ignore_ascii_case("100-continue"))
@@ -1244,14 +1268,14 @@ async fn stream_upload<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(
                 let mut left = size;
                 while left > 0 {
                     if conn.buffered().is_empty() {
-                        match fill_or_abort(conn, READ_IDLE_TIMEOUT, acc, stop_rx).await {
+                        match fill_or_abort(conn, MID_CHUNK_IDLE, acc, stop_rx).await {
                             Ok(0) => return Err(UploadFail::Http(400, "truncated chunk data".into())),
                             Ok(_) => {}
                             Err(e) if e.kind() == io::ErrorKind::Interrupted => return Err(UploadFail::Cancelled),
                             Err(e) if e.kind() == io::ErrorKind::TimedOut => {
                                 return Err(UploadFail::Http(
                                     408,
-                                    format!("upload {tid}: {}", stall_report(started, READ_IDLE_TIMEOUT, transferred, None, &format!("the last {left} of {size} bytes"), chunks)),
+                                    format!("upload {tid}: {}", stall_report(started, MID_CHUNK_IDLE, transferred, None, &format!("the last {left} of {size} bytes"), chunks)),
                                 ));
                             }
                             Err(e) => return Err(UploadFail::Http(400, e.to_string())),
@@ -1368,6 +1392,43 @@ mod tests {
         std::fs::remove_file(src).unwrap();
         std::fs::remove_dir(out).unwrap();
         std::fs::remove_dir(dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_sender_that_goes_quiet_mid_chunk_is_given_up_soon() {
+        use crate::engine::tests::{incoming, lost_reasons};
+        use tokio::io::AsyncWriteExt;
+        let dir = std::env::temp_dir().join(format!("nd-quiet-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir(&dir).unwrap();
+        let (inc, buf) = incoming();
+        inc.settings.lock().unwrap().dest = dir.clone();
+        let head = Head { first: "POST".into(), second: "/Upload".into(), headers: vec![
+            ("Content-Type".into(), "application/x-dvzip".into()),
+            ("Transfer-Encoding".into(), "chunked".into()),
+        ] };
+        // The connection stays open, as it does when an iPhone cancels.
+        let (mut client, server) = tokio::io::duplex(4096);
+        client.write_all(b"1000\r\nhalf").await.unwrap();
+        let (_tx, mut rx) = watch::channel(false);
+        let mut conn = Conn::new(server);
+        let keep = tokio::time::timeout(Duration::from_secs(15),
+            handle_upload(&mut conn, &head, &mut None, "::1", &inc.settings, &inc, &mut rx)).await.unwrap();
+        assert!(!keep && !inc.busy());
+        let reasons = lost_reasons(&buf);
+        assert!(reasons.len() == 1 && reasons[0].contains("nothing arrived"), "{reasons:?}");
+        // The disk thread may still be tidying up.
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[tokio::test]
+    async fn the_peer_is_probed_only_during_an_upload() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let (a, _b) = tokio::join!(TcpStream::connect(listener.local_addr().unwrap()), listener.accept());
+        let a = a.unwrap();
+        for on in [true, false] {
+            probe_peer(&a, on);
+            assert_eq!(SockRef::from(&a).keepalive().unwrap(), on);
+        }
     }
 
     #[tokio::test]
