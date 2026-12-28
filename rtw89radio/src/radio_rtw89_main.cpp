@@ -12,6 +12,7 @@
 #include "rtw89_awdl_ba.h"
 #include "rtw89_radiotap.h"
 #include "rx_ba_reorder.h"
+#include "awdl_quiet_trace.h"
 
 #include <algorithm>
 #include <array>
@@ -378,6 +379,8 @@ int main(int argc, char** argv) {
     uint64_t ba_received = 0;
     bool ba_configured = false;
     std::vector<uint8_t> qos_frame;
+    rtw89::QuietTrace quiet;
+    uint64_t rx_bars = 0;
 
     const auto reset_rx_ba = [&] {
         rx_reorder.clear();
@@ -605,7 +608,12 @@ int main(int argc, char** argv) {
                 }
                 if (sent == Rtw8922a::TxResult::Submitted) {
                     ++tx_sent;
-                    if (is_data) ++tx_data_sent;
+                    if (is_data) {
+                        ++tx_data_sent;
+                        if (!(frame[4] & 1u) && quiet.want(now, true))
+                            if (const auto what = rtw89::describe_awdl_data(frame); !what.empty())
+                                log_line("quiet trace: to phone " + what);
+                    }
                     if (ba_peer) ba_payload_frames += amsdu ? 2u : 1u;
                     if (amsdu) tx_q.pop_front(); // One extra dequeue for the paired MSDU.
                 }
@@ -695,11 +703,15 @@ int main(int argc, char** argv) {
                         std::memcpy(action.peer.data(), f.data() + 10, action.peer.size());
                         action.tid = tid;
                         rx_ba_actions.push_back(action);
+                        log_line("RX Block Ack ended by peer=" + mac_string(action.peer) +
+                                 " TID=" + std::to_string(tid) + " reason=" +
+                                 (f.size() >= 30 ? std::to_string(f[28] | f[29] << 8) : "unknown"));
                     }
                 }
 
                 // BAR is a control frame and wifi_addresses() intentionally rejects it.
                 if (rx_block_ack && addressed_to_us && f.size() >= 20 && f[0] == 0x84u) {
+                    ++rx_bars;
                     rx_reorder.on_bar(f.data(), f.size(), now_us(),
                                       [&](const uint8_t* d, size_t n, uint8_t ch, int8_t dbm) {
                                           if (client_address_set)
@@ -725,6 +737,11 @@ int main(int argc, char** argv) {
                         }
                     }
                     if (addresses->receiver == own_mac) {
+                        const auto heard = now_us();
+                        quiet.on_data(heard);
+                        if (quiet.want(heard, false))
+                            if (const auto what = rtw89::describe_awdl_data(f); !what.empty())
+                                log_line("quiet trace: from phone " + what);
                         ++rx_to_us;
                         if (desc.addr1_match) ++rx_a1_match;
                     }
@@ -944,6 +961,19 @@ int main(int argc, char** argv) {
         if (!rx_batch.empty()) {
             std::lock_guard lk(pipe_mu);
             if (hello_sent && session == pipe_session) pipe.send_raw(rx_batch);
+        }
+
+        quiet.tick(now_us());
+        if (quiet.take_started()) {
+            const auto& st = device.tx_stats();
+            log_line("quiet trace: a fast receive stopped; reordered " + std::to_string(rx_reorder.reordered()) +
+                     ", duplicates " + std::to_string(rx_reorder.duplicates()) +
+                     ", gaps given up " + std::to_string(rx_reorder.timeouts()) +
+                     ", resyncs " + std::to_string(rx_reorder.resyncs()) +
+                     ", Block Ack requests " + std::to_string(rx_bars) +
+                     ", sent and acknowledged " + std::to_string(st.ack_requested_ok) +
+                     ", not acknowledged " + std::to_string(st.retry_fail) +
+                     ", waiting to send " + std::to_string(tx_q.size()));
         }
 
         const auto tp = std::chrono::steady_clock::now();

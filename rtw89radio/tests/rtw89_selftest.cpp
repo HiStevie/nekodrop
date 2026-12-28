@@ -12,6 +12,7 @@
 #include "../src/rtw89_rfk.h"
 #include "../src/rtw89_txrx.h"
 #include "rx_ba_reorder.h"
+#include "../src/awdl_quiet_trace.h"
 
 #include <algorithm>
 #include <array>
@@ -1200,6 +1201,62 @@ int run_hardware_packing_selftest(const std::filesystem::path &directory) {
               received_sequences == std::vector<uint16_t>{4095, 0} &&
               !rx_reorder.process(rx_qos.data(), rx_qos.size(), 149, -40, 140, emit_rx),
           "RX Block Ack reorders across sequence wrap, suppresses duplicates and handles teardown");
+
+    {
+      // A QoS A-MSDU whose first packet is a TCP reset, then the same without QoS.
+      const std::vector<uint8_t> llc{0xaa, 0xaa, 0x03, 0x00, 0x17, 0xf2, 0x08, 0x00,
+                                     0x03, 0x04, 0x00, 0x00, 0x00, 0x00, 0x86, 0xdd};
+      std::vector<uint8_t> packet(60);
+      packet[0] = 0x60;
+      packet[5] = 20;
+      packet[6] = 6;
+      packet[40] = 0xd8;
+      packet[41] = 0xec;
+      packet[42] = 0x22;
+      packet[43] = 0x43;
+      packet[47] = 7;
+      packet[52] = 0x50;
+      packet[53] = 0x14;
+      std::vector<uint8_t> amsdu(26 + 14);
+      amsdu[0] = 0x88;
+      amsdu[1] = 0x08;
+      amsdu[22] = 0x10;
+      amsdu[24] = 0x80;
+      amsdu.insert(amsdu.end(), llc.begin(), llc.end());
+      amsdu.insert(amsdu.end(), packet.begin(), packet.end());
+      std::vector<uint8_t> single(24);
+      single[0] = 0x08;
+      single.insert(single.end(), llc.begin(), llc.end());
+      single.insert(single.end(), packet.begin(), packet.end());
+      const std::string tcp = ", TCP 55532->8771 RST ACK seq 7 ack 0 window 0, 0 bytes";
+      bool short_frames = true;
+      for (size_t n = 0; n < amsdu.size(); ++n)
+        short_frames &= rtw89::describe_awdl_data(std::span<const uint8_t>(amsdu).first(n)) != "seq 1 retry A-MSDU" + tcp;
+      check(rtw89::describe_awdl_data(amsdu) == "seq 1 retry A-MSDU" + tcp &&
+                rtw89::describe_awdl_data(single) == "seq 0" + tcp && short_frames,
+            "The quiet trace describes TCP in AWDL frames and survives cut ones");
+
+      rtw89::QuietTrace trace;
+      uint64_t at = 1000000;
+      const auto second = [&](unsigned frames) {
+        for (unsigned i = 0; i < frames; ++i) trace.on_data(at + i);
+        at += rtw89::QuietTrace::kSlotUs;
+        trace.tick(at);
+        return trace.take_started();
+      };
+      const bool idle = second(3) || second(0) || second(0) || second(0);
+      const bool pause = second(900) || second(1) || second(700);
+      const bool early = second(2);
+      const bool stopped = second(1);
+      const bool once = !second(1) && !second(0);
+      unsigned lines = 0;
+      while (trace.want(at, false)) ++lines;
+      const bool other_way = trace.want(at, true);
+      const bool over = !trace.want(at + rtw89::QuietTrace::kTraceUs, true);
+      check(!idle && !pause && !early && stopped && once &&
+                lines == rtw89::QuietTrace::kMaxLines && other_way && over,
+            "The quiet trace starts once when a fast receive stops, and is bounded");
+    }
 
     const auto rx_after_gap = [&](bool deliver_late, uint16_t first) {
         mtk::RxBaReorder reorder;
