@@ -388,7 +388,7 @@ impl Ui {
                 ),
                 (
                     "MacBook Air",
-                    L::f("what.videos", &[&1]),
+                    L::count("what.videos", 1),
                     format!(
                         "{} · 14:37 · {}",
                         L::f("hist.from", &[&"MacBook Air"]),

@@ -18,6 +18,50 @@ pub(super) fn peer_status(peer: &serde_json::Value) -> std::borrow::Cow<'_, str>
     }
 }
 
+/// "wants to send 1 photo, 1 video" for a narrow bubble: on one line when it
+/// fits, else what is sent starts a line of its own and is broken only between
+/// its parts. More than `max` lines are filled word by word instead.
+fn request_lines(wants: &str, what: &str, max: usize, mut fits: impl FnMut(&str) -> bool) -> String {
+    if fits(wants) {
+        return wants.to_owned();
+    }
+    let lead = wants.strip_suffix(what).map(str::trim_end).unwrap_or_default();
+    if !lead.is_empty() && !what.is_empty() {
+        let mut lines = vec![lead.to_owned()];
+        let mut line = String::new();
+        for part in what.split_inclusive([',', '、']) {
+            let longer = format!("{line}{part}");
+            if line.is_empty() || fits(longer.trim()) {
+                line = longer;
+            } else {
+                lines.push(line.trim().to_owned());
+                line = part.to_owned();
+            }
+        }
+        lines.push(line.trim().to_owned());
+        if lines.len() <= max && lines.iter().all(|line| fits(line)) {
+            return lines.join("\n");
+        }
+    }
+    thai::reflow(wants, fits)
+}
+
+#[cfg(test)]
+#[::core::prelude::v1::test]
+fn request_breaks_between_its_parts() {
+    let show = |what: &str, width: usize, max: usize| {
+        request_lines(&format!("wants to send {what}"), what, max, |line| line.chars().count() <= width)
+    };
+    assert_eq!(show("1 photo", 40, 3), "wants to send 1 photo");
+    assert_eq!(show("1 photo, 1 video", 18, 3), "wants to send\n1 photo, 1 video");
+    assert_eq!(show("12 photos, 10 videos", 18, 3), "wants to send\n12 photos,\n10 videos");
+    // Too many lines for the bubble, or a part that is too long: by words.
+    for line in show("12 photos, 10 videos, 3 files", 18, 2).lines().chain(show("1 photo", 8, 3).lines()) {
+        assert!(line.chars().count() <= 18 && !line.starts_with(' '), "{line}");
+    }
+    assert_eq!(request_lines("写真1枚を送信", "写真1枚", 3, |_| true), "写真1枚を送信");
+}
+
 // Place side offers outside the central computer's 80px exclusion zone.
 fn offer_span(w:f32, h:f32, x:f32, top:f32, height:f32, wide:bool) -> (f32,f32) {
     let mid = w * 0.5;
@@ -299,6 +343,8 @@ impl Ui {
                         // End above the sender's name, including long names.
                         (y + 24. - bh * k).max(8.)
                     } else if below { top } else { top + bh * (1. - k) };
+                    let text = request_lines(text, field(ask, "what"), if wide && n != 4 { 3 } else { 2 },
+                        thai::semibold_fits(cx, bw - 16., 12.));
                     let (bw, bh) = (bw * k, bh * k);
                     let tip = x.clamp(left + 15., left + bw - 15.);
                     let (surface, content) = motion::popup_alphas(alpha);
@@ -320,17 +366,20 @@ impl Ui {
                                 .child(
                                     at(
                                         6. * k,
-                                        if wide && n == 4 { 3. * k } else if wide { 8. * k } else { 12. * k },
+                                        if wide && n == 4 { 3. * k } else if wide { 4. * k } else { 6. * k },
                                         bw - 12. * k,
                                         bh - 42. * k,
                                     )
+                                    .flex()
+                                    .flex_col()
+                                    .justify_center()
                                     .overflow_hidden()
                                     .text_center()
                                     .text_color(rgb(INK))
                                     .text_size(px(12. * k))
                                     .line_height(px(17. * k))
                                     .font_weight(FontWeight::SEMIBOLD)
-                                    .child(text.to_string()),
+                                    .child(div().w_full().child(text)),
                                 )
                                 .child(self.answer(
                                     i,

@@ -255,7 +255,7 @@ fn describe(msg: &Value) -> String {
     }
     let parts = ["what.photos","what.videos","what.links","what.files"]
         .into_iter().zip(counts).filter(|(_, n)| *n > 0)
-        .map(|(key,n)| L::f(key, &[&n])).collect::<Vec<_>>();
+        .map(|(key,n)| L::count(key, n)).collect::<Vec<_>>();
     if parts.is_empty() { L::t("what.some") } else { parts.join(&L::t("what.join")) }
 }
 // Sorting moves the original and its optional JPEG in place. Only the primary

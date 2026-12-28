@@ -513,7 +513,7 @@ pub fn set_clipboard_dual(
             .unwrap_or("")
             .to_string()
     } else {
-        L::f("done.items", &[&existing.len()])
+        L::count("done.items", existing.len() as u64)
     };
 
     if prefer_text {

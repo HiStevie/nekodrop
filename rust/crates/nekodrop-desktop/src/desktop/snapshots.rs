@@ -148,7 +148,7 @@ fn sample(name: &str, mut state: Value) -> Value {
         ("iPad Pro", "Plan.pdf", "sent", "done", ""),
     ] {
         let label = if file == "1 video" {
-            L::f("what.videos", &[&1])
+            L::count("what.videos", 1)
         } else {
             file.to_owned()
         };
@@ -173,7 +173,7 @@ fn sample(name: &str, mut state: Value) -> Value {
                 ));
             }
             if i == 0 && name != "main-done" {
-                d["ask"] = json!({"id":"rx","sender":device,"model":device,"what":L::f("what.photos",&[&3]),"wants":L::f("ask.wants",&[&L::f("what.photos",&[&3])]),"status":if name=="main-receiving"{format!("{} · 46.2 MB/s",L::t("req.receivingPct").replace("{0:P0}","60%"))}else{String::new()},"progress":0.6,"receiveProgressKnown":true,"receiving":name=="main-receiving"});
+                d["ask"] = json!({"id":"rx","sender":device,"model":device,"what":L::count("what.photos",3),"wants":L::f("ask.wants",&[&L::count("what.photos",3)]),"status":if name=="main-receiving"{format!("{} · 46.2 MB/s",L::t("req.receivingPct").replace("{0:P0}","60%"))}else{String::new()},"progress":0.6,"receiveProgressKnown":true,"receiving":name=="main-receiving"});
             }
             devices.push(d);
         }

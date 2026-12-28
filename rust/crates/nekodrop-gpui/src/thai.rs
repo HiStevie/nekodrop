@@ -115,6 +115,17 @@ pub fn wrap(cx: &App, text: String, width: f32, size: f32) -> String {
     })
 }
 
+/// Whether a line of semibold interface text at `size` fits in `width`.
+pub fn semibold_fits(cx: &App, width: f32, size: f32) -> impl FnMut(&str) -> bool {
+    let face = Font { weight: FontWeight::SEMIBOLD, ..font(ui_face()) };
+    let mut wrapper = cx.text_system().line_wrapper(face, px(size));
+    move |line| {
+        let fragments = [LineFragment::Text { text: line }];
+        let fits = wrapper.wrap_line(&fragments, px(width)).next().is_none();
+        fits
+    }
+}
+
 #[cfg(test)]
 mod tests {
     // Not `super::*`: GPUI's glob would shadow the built-in `test` attribute.

@@ -182,6 +182,17 @@ impl L {
         Self::format_template(&Self::t_for(code, key), args)
     }
 
+    /// `key` with a number in it. A "(s)" in the wording follows the number:
+    /// "1 photo", "3 photos".
+    pub fn count(key: &str, n: u64) -> String {
+        Self::count_for(Self::code(), key, n)
+    }
+
+    pub fn count_for(code: &str, key: &str, n: u64) -> String {
+        let one = n == 1 || (n == 0 && code == "fr");
+        Self::f_for(code, key, &[&n]).replace("(s)", if one { "" } else { "s" })
+    }
+
     pub fn format_template(template: &str, args: &[&dyn Display]) -> String {
         static PH_RE: OnceLock<Regex> = OnceLock::new();
         let re = PH_RE.get_or_init(|| {
@@ -374,6 +385,11 @@ mod tests {
         assert_eq!(L::t_for("zh", "verb"), "用 NotAirDrop 发送");
         assert_eq!(L::f_for("en", "send.sending", &[&0.5]), "Sending 50%");
         assert_eq!(L::f_for("zh", "done.items", &[&3]), "3 个项目");
+        assert_eq!(L::count_for("en", "what.photos", 1), "1 photo");
+        assert_eq!(L::count_for("en", "what.videos", 12), "12 videos");
+        assert_eq!(L::count_for("en", "done.items", 0), "0 items");
+        assert_eq!(L::count_for("fr", "what.files", 1), "1 fichier");
+        assert_eq!(L::count_for("zh", "what.photos", 3), "3 张照片");
 
         let dir = tempfile::tempdir().unwrap();
         let out = dir.path().join("en.json");
