@@ -72,7 +72,7 @@ impl ReceiveFolders {
         #[cfg(windows)]
         {
             if let Some(downloads) = windows_downloads_known_folder() {
-                return downloads.join("nekodrop");
+                return downloads.join("NotAirDrop");
             }
         }
         Self::legacy_default()
@@ -1128,7 +1128,7 @@ mod tests {
     fn receive_folders_defaults_and_router_work() {
         let default = ReceiveFolders::default_folder();
         assert!(default.is_absolute());
-        assert_eq!(default.file_name().and_then(|s| s.to_str()), Some("nekodrop"));
+        assert_eq!(default.file_name().and_then(|s| s.to_str()), Some("NotAirDrop"));
 
         // Legacy default follows Windows Downloads default.
         let legacy = ReceiveFolders::legacy_default();
