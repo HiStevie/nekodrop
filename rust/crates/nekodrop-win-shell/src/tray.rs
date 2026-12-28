@@ -4,15 +4,15 @@
 use crate::assets::{NEKODROP_ICO, TRAY_BACKGROUND_PNG, TRAY_RECEIVING_PNG, TRAY_WAITING_PNG};
 use crate::chrome::windows_build_number;
 use crate::contract::{RgbaColor, ShellUiSnapshot};
-use crate::d2d::{d2d_color, ensure_com_sta, D2dEnv};
+use crate::d2d::{ensure_com_sta, fill_drop, stroke_unequal, D2dEnv};
 use std::mem::size_of;
 use std::ptr::{null, null_mut};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::Graphics::Direct2D::Common::{
-    D2D1_COLOR_F, D2D1_FIGURE_BEGIN_FILLED, D2D1_FIGURE_END_CLOSED, D2D_POINT_2F, D2D_RECT_F,
+    D2D1_COLOR_F, D2D_RECT_F,
 };
 use windows::Win32::Graphics::Direct2D::{
-    ID2D1Bitmap, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, D2D1_ELLIPSE,
+    ID2D1Bitmap, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR,
 };
 use windows::Win32::Graphics::Gdi::{
     CreateBitmap, CreateDIBSection, DeleteObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
@@ -108,94 +108,27 @@ pub fn taskbar_is_light() -> bool {
     }
 }
 
-/// Draws the monochrome cat-head glyph at `size`x`size` in straight BGRA (`len = size * size * 4`).
+/// Draws the monochrome drop glyph at `size`x`size` in straight BGRA (`len = size * size * 4`).
 pub fn draw_glyph_bgra(size: u32, color: RgbaColor) -> windows::core::Result<Vec<u8>> {
     ensure_com_sta();
     let env = D2dEnv::new()?;
-    let scale = size as f32 / 32.0;
+    let clear = D2D1_COLOR_F { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
 
-    // 1. Render head + two ears
+    // 1. The drop
     let (bmp_head, rt_head) = env.create_wic_target(size, size, 96.0)?;
     unsafe {
-        let b = rt_head.CreateSolidColorBrush(&d2d_color(color), None)?;
         rt_head.BeginDraw();
-        rt_head.Clear(Some(&D2D1_COLOR_F {
-            r: 0.0,
-            g: 0.0,
-            b: 0.0,
-            a: 0.0,
-        }));
-        rt_head.FillEllipse(
-            &D2D1_ELLIPSE {
-                point: D2D_POINT_2F {
-                    x: 16.0 * scale,
-                    y: 19.25 * scale,
-                },
-                radiusX: 13.0 * scale,
-                radiusY: 9.75 * scale,
-            },
-            &b,
-        );
-        for tri in [
-            [(4.0f32, 18.0f32), (6.0, 2.5), (15.5, 11.0)],
-            [(28.0, 18.0), (26.0, 2.5), (16.5, 11.0)],
-        ] {
-            let path = env.d2d.CreatePathGeometry()?;
-            let sink = path.Open()?;
-            sink.BeginFigure(
-                D2D_POINT_2F {
-                    x: tri[0].0 * scale,
-                    y: tri[0].1 * scale,
-                },
-                D2D1_FIGURE_BEGIN_FILLED,
-            );
-            sink.AddLine(D2D_POINT_2F {
-                x: tri[1].0 * scale,
-                y: tri[1].1 * scale,
-            });
-            sink.AddLine(D2D_POINT_2F {
-                x: tri[2].0 * scale,
-                y: tri[2].1 * scale,
-            });
-            sink.EndFigure(D2D1_FIGURE_END_CLOSED);
-            sink.Close()?;
-            rt_head.FillGeometry(&path, &b, None);
-        }
+        rt_head.Clear(Some(&clear));
+        fill_drop(&env, &rt_head, 0.0, 0.0, size as f32, color);
         rt_head.EndDraw(None, None)?;
     }
 
-    // 2. Render eyes coverage mask
+    // 2. The sign that is cut out of it
     let (bmp_eyes, rt_eyes) = env.create_wic_target(size, size, 96.0)?;
     unsafe {
-        let eb = rt_eyes.CreateSolidColorBrush(
-            &D2D1_COLOR_F {
-                r: 0.0,
-                g: 0.0,
-                b: 0.0,
-                a: 1.0,
-            },
-            None,
-        )?;
         rt_eyes.BeginDraw();
-        rt_eyes.Clear(Some(&D2D1_COLOR_F {
-            r: 0.0,
-            g: 0.0,
-            b: 0.0,
-            a: 0.0,
-        }));
-        for (ex, ey) in [(11.5f32, 19.4f32), (20.5f32, 19.4f32)] {
-            rt_eyes.FillEllipse(
-                &D2D1_ELLIPSE {
-                    point: D2D_POINT_2F {
-                        x: ex * scale,
-                        y: ey * scale,
-                    },
-                    radiusX: 2.3 * scale,
-                    radiusY: 2.3 * scale,
-                },
-                &eb,
-            );
-        }
+        rt_eyes.Clear(Some(&clear));
+        stroke_unequal(&rt_eyes, 0.0, 0.0, size as f32, 2.4, RgbaColor::rgb(0, 0, 0));
         rt_eyes.EndDraw(None, None)?;
     }
 
@@ -253,8 +186,8 @@ pub fn draw_receive_state_bgra(
 
     let mut px = copy_wic_bgra(&env, &bmp, size)?;
     if state == TrayReceiveState::Sending {
-        // Mirror only the arrow within the cat, not its ears or the tray plate.
-        // The normalized arrow box in tray-receiving.png is (28,33)..(99,119)/126.
+        // Mirror only the arrow within the drop, not its tip or the tray plate.
+        // The arrow in tray-receiving.png lies inside (40,52)..(87,112)/126.
         let n = size as usize;
         let inset = if monochrome.is_some() {
             0
@@ -262,9 +195,9 @@ pub fn draw_receive_state_bgra(
             (size as f64 / 8.).round() as usize
         };
         let edge = |v: usize| inset + ((n - 2 * inset) * v + 63) / 126;
-        let (top, end) = (edge(32), edge(120));
+        let (top, end) = (edge(50), edge(114));
         for y in top..(top + end) / 2 {
-            for x in edge(27)..edge(100) {
+            for x in edge(38)..edge(88) {
                 for channel in 0..4 {
                     px.swap(
                         4 * (y * n + x) + channel,

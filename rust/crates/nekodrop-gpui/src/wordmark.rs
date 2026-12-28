@@ -488,9 +488,11 @@ impl Board {
         self.ellipse(win, x, LEVEL, eye, ry, ink);
         self.ellipse(win, x, LEVEL, eye - ring, inner, iris);
         // The pupil never leaves the iris, however far the eye looks.
-        let tall = (35. - p[4].abs() * 0.6).min(inner - 5.);
+        // Round pupils: NotAirDrop's eyes are not a cat's.
+        let wide = p[2] + 8.;
+        let tall = wide.min(inner - 5.);
         let dy = p[4].clamp(-(inner - tall).max(0.), (inner - tall).max(0.));
-        self.ellipse(win, x + p[3], LEVEL + dy, p[2], tall, pupil);
+        self.ellipse(win, x + p[3], LEVEL + dy, wide, tall, pupil);
     }
 }
 
