@@ -57,12 +57,12 @@ use nekodrop_transfer::store::is_reparse_point;
 pub struct ReceiveFolders;
 
 impl ReceiveFolders {
-    /// Legacy default (`%USERPROFILE%\Downloads\nekodrop`).
+    /// Legacy default (`%USERPROFILE%\Downloads\NotAirDrop`).
     pub fn legacy_default() -> PathBuf {
         env::var_os("USERPROFILE")
             .or_else(|| env::var_os("HOME"))
-            .map(|base| PathBuf::from(base).join("Downloads").join("nekodrop"))
-            .unwrap_or_else(|| PathBuf::from("Downloads").join("nekodrop"))
+            .map(|base| PathBuf::from(base).join("Downloads").join("NotAirDrop"))
+            .unwrap_or_else(|| PathBuf::from("Downloads").join("NotAirDrop"))
     }
 
     /// Current default receive folder: follows the Windows Known Folder
