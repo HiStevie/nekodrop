@@ -8,7 +8,7 @@ use std::ptr::{null, null_mut};
 use windows::core::{Interface, HSTRING, PCWSTR};
 use windows::Win32::Foundation::{BOOL, E_FAIL, HGLOBAL, HWND, POINT, SIZE, S_OK};
 use windows::Win32::Graphics::Direct2D::Common::{
-    D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_BEZIER_SEGMENT, D2D1_COLOR_F, D2D1_FIGURE_BEGIN_FILLED,
+    D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_COLOR_F, D2D1_FIGURE_BEGIN_FILLED,
     D2D1_FIGURE_BEGIN_HOLLOW, D2D1_FIGURE_END_CLOSED, D2D1_FIGURE_END_OPEN, D2D1_PIXEL_FORMAT,
     D2D_POINT_2F, D2D_RECT_F, D2D_SIZE_F, D2D_SIZE_U,
 };
@@ -443,10 +443,34 @@ pub fn draw_airdrop_mark(
     }
 }
 
-/// The drop of `app/assets/cat-mark.svg` (32x32 viewBox).
-pub fn fill_drop(env: &D2dEnv, rt: &ID2D1RenderTarget, x: f32, y: f32, size: f32, color: RgbaColor) {
+/// The outlines in a mark written by `scripts/make-logo.py`: one path of
+/// `M x,y x,y ... Z` polygons on a 32x32 board.
+fn mark_outlines(svg: &str) -> Vec<Vec<(f32, f32)>> {
+    let path = svg.split(" d=\"").nth(1).and_then(|v| v.split('"').next());
+    path.unwrap_or_default()
+        .split('M')
+        .map(|part| {
+            part.split_whitespace()
+                .filter_map(|v| v.split_once(','))
+                .filter_map(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))
+                .collect::<Vec<_>>()
+        })
+        .filter(|points| points.len() > 2)
+        .collect()
+}
+
+/// Fills a mark of `app/assets` in one color; its gaps stay clear.
+pub fn fill_mark(
+    env: &D2dEnv,
+    rt: &ID2D1RenderTarget,
+    svg: &str,
+    x: f32,
+    y: f32,
+    size: f32,
+    color: RgbaColor,
+) {
     let s = size / 32.0;
-    let p = |px: f32, py: f32| D2D_POINT_2F {
+    let p = |(px, py): (f32, f32)| D2D_POINT_2F {
         x: x + px * s,
         y: y + py * s,
     };
@@ -457,59 +481,19 @@ pub fn fill_drop(env: &D2dEnv, rt: &ID2D1RenderTarget, x: f32, y: f32, size: f32
         let Ok(sink) = path.Open() else {
             return;
         };
-        sink.BeginFigure(p(16.0, 2.0), D2D1_FIGURE_BEGIN_FILLED);
-        for [a, b, c] in [
-            [(18.2f32, 6.2f32), (26.0f32, 13.2f32), (26.0f32, 20.0f32)],
-            [(26.0, 25.52), (21.52, 30.0), (16.0, 30.0)],
-            [(10.48, 30.0), (6.0, 25.52), (6.0, 20.0)],
-            [(6.0, 13.2), (13.8, 6.2), (16.0, 2.0)],
-        ] {
-            sink.AddBezier(&D2D1_BEZIER_SEGMENT {
-                point1: p(a.0, a.1),
-                point2: p(b.0, b.1),
-                point3: p(c.0, c.1),
-            });
+        for points in mark_outlines(svg) {
+            sink.BeginFigure(p(points[0]), D2D1_FIGURE_BEGIN_FILLED);
+            for point in &points[1..] {
+                sink.AddLine(p(*point));
+            }
+            sink.EndFigure(D2D1_FIGURE_END_CLOSED);
         }
-        sink.EndFigure(D2D1_FIGURE_END_CLOSED);
         if sink.Close().is_ok() {
             if let Ok(b) = brush(rt, color) {
                 rt.FillGeometry(&path, &b, None);
             }
         }
     }
-}
-
-/// The "not equal" sign inside the drop.
-pub fn stroke_unequal(rt: &ID2D1RenderTarget, x: f32, y: f32, size: f32, weight: f32, color: RgbaColor) {
-    let s = size / 32.0;
-    let p = |px: f32, py: f32| D2D_POINT_2F {
-        x: x + px * s,
-        y: y + py * s,
-    };
-    let Ok(b) = brush(rt, color) else {
-        return;
-    };
-    for (from, to) in [
-        (p(10.8, 17.7), p(21.2, 17.7)),
-        (p(10.8, 22.3), p(21.2, 22.3)),
-        (p(19.3, 13.6), p(12.7, 26.4)),
-    ] {
-        unsafe { rt.DrawLine(from, to, &b, weight * s, None) };
-    }
-}
-
-/// Draws the mark of `app/assets/cat-mark.svg`. The name is the original project's.
-pub fn draw_cat_mark(
-    env: &D2dEnv,
-    rt: &ID2D1RenderTarget,
-    x: f32,
-    y: f32,
-    size: f32,
-    fur: RgbaColor,
-    eye: RgbaColor,
-) {
-    fill_drop(env, rt, x, y, size, fur);
-    stroke_unequal(rt, x, y, size, 2.0, eye);
 }
 
 pub fn draw_progress_arc(
@@ -900,4 +884,23 @@ pub fn size_u(w: u32, h: u32) -> D2D_SIZE_U {
 
 pub fn unused_ok(_: windows::core::HRESULT) -> bool {
     S_OK.is_ok()
+}
+
+#[cfg(test)]
+mod mark_tests {
+    use super::*;
+
+    #[test]
+    fn marks_are_read_whole() {
+        use crate::assets::{CAT_MARK_SVG, TRAY_MARK_SVG};
+        // Waves, two halves of the drop and the stroke.
+        for (svg, shapes) in [(CAT_MARK_SVG, 5), (TRAY_MARK_SVG, 4)] {
+            let outlines = mark_outlines(svg);
+            assert_eq!(outlines.len(), shapes);
+            assert_eq!(outlines.iter().map(Vec::len).sum::<usize>(), svg.matches(',').count());
+            assert!(outlines.iter().flatten().all(|&(x, y)| {
+                (0.0..=32.0).contains(&x) && (0.0..=32.0).contains(&y)
+            }));
+        }
+    }
 }

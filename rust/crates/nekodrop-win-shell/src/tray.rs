@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //! System tray icon (`Shell_NotifyIconW`) and multi-DPI `TrayGlyph` renderer (`app/client/TrayGlyph.cs` & `App.Tray.cs`).
 
-use crate::assets::{NEKODROP_ICO, TRAY_BACKGROUND_PNG, TRAY_RECEIVING_PNG, TRAY_WAITING_PNG};
+use crate::assets::{NEKODROP_ICO, TRAY_BACKGROUND_PNG, TRAY_MARK_SVG, TRAY_RECEIVING_PNG, TRAY_WAITING_PNG};
 use crate::chrome::windows_build_number;
 use crate::contract::{RgbaColor, ShellUiSnapshot};
-use crate::d2d::{ensure_com_sta, fill_drop, stroke_unequal, D2dEnv};
+use crate::d2d::{ensure_com_sta, fill_mark, D2dEnv};
 use std::mem::size_of;
 use std::ptr::{null, null_mut};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
@@ -108,42 +108,18 @@ pub fn taskbar_is_light() -> bool {
     }
 }
 
-/// Draws the monochrome drop glyph at `size`x`size` in straight BGRA (`len = size * size * 4`).
+/// Draws the monochrome mark at `size`x`size` in straight BGRA (`len = size * size * 4`).
 pub fn draw_glyph_bgra(size: u32, color: RgbaColor) -> windows::core::Result<Vec<u8>> {
     ensure_com_sta();
     let env = D2dEnv::new()?;
-    let clear = D2D1_COLOR_F { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
-
-    // 1. The drop
-    let (bmp_head, rt_head) = env.create_wic_target(size, size, 96.0)?;
+    let (bmp, rt) = env.create_wic_target(size, size, 96.0)?;
     unsafe {
-        rt_head.BeginDraw();
-        rt_head.Clear(Some(&clear));
-        fill_drop(&env, &rt_head, 0.0, 0.0, size as f32, color);
-        rt_head.EndDraw(None, None)?;
+        rt.BeginDraw();
+        rt.Clear(Some(&D2D1_COLOR_F { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }));
+        fill_mark(&env, &rt, TRAY_MARK_SVG, 0.0, 0.0, size as f32, color);
+        rt.EndDraw(None, None)?;
     }
-
-    // 2. The sign that is cut out of it
-    let (bmp_eyes, rt_eyes) = env.create_wic_target(size, size, 96.0)?;
-    unsafe {
-        rt_eyes.BeginDraw();
-        rt_eyes.Clear(Some(&clear));
-        stroke_unequal(&rt_eyes, 0.0, 0.0, size as f32, 2.4, RgbaColor::rgb(0, 0, 0));
-        rt_eyes.EndDraw(None, None)?;
-    }
-
-    let mut head_px = copy_wic_bgra(&env, &bmp_head, size)?;
-    let eyes_px = copy_wic_bgra(&env, &bmp_eyes, size)?;
-
-    for i in (0..head_px.len()).step_by(4) {
-        let cut = eyes_px[i + 3] as u32;
-        if cut == 0 {
-            continue;
-        }
-        let a = head_px[i + 3] as u32;
-        head_px[i + 3] = ((a * (255 - cut)) / 255) as u8;
-    }
-    Ok(head_px)
+    copy_wic_bgra(&env, &bmp, size)
 }
 
 /// Draws `Waiting` or `Receiving` icon at `size`x`size` in straight BGRA.

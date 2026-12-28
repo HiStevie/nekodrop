@@ -535,7 +535,7 @@ impl Popup {
                     |text: &str, x, y, c| draw_text(rt, text, &icon, rect_f(x, y, 28., 30.), c);
                 let mark=|x:f32,y:f32,size:f32|{
                     if theme.use_cat_mark{
-                        draw_cat_mark(env,rt,x-size/2.,y-size/2.,size,accent,theme.on_accent);
+                        fill_mark(env,rt,crate::assets::TRAY_MARK_SVG,x-size/2.,y-size/2.,size,accent);
                     }else{
                         draw_airdrop_mark(env,rt,x,y,size,accent);
                     }

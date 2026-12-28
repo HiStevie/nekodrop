@@ -37,13 +37,12 @@ fn landscape(accent: Rgba) -> String {
         .replace("var(--first)", &tint(accent, 0x9688eb, 0.24))
 }
 
-fn cat(accent: Rgba) -> String {
+fn cat() -> String {
     include_str!("../../../../app/assets/cat-mark.svg")
         .replace(
             r#"viewBox="0 0 32 32" width="32" height="32""#,
             r#"viewBox="-6 -6 44 44" width="132" height="132""#,
         )
-        .replace("#FFFFFF", &tint(accent, 0x121126, 0.72))
         .replace("#111111", "#ffffff")
 }
 
@@ -63,7 +62,7 @@ impl Art {
                 *cache = Some(Arc::new(Self {
                     accent,
                     sunset: svg(landscape(accent)),
-                    cat: svg(cat(accent)),
+                    cat: svg(cat()),
                     github: svg(include_str!("about/github.svg").into()),
                 }))
             }
@@ -508,11 +507,9 @@ mod tests {
         let rose = gpui::rgb(0xfb7185);
         assert_ne!(landscape(teal), landscape(rose));
         assert!(!landscape(teal).contains("var("));
-        let svg = cat(teal);
+        let svg = cat();
         assert!(svg.contains("viewBox=\"-6 -6 44 44\""));
-        assert!(svg.contains("stroke-width=\"1.9\"") && !svg.contains("#FFFFFF"));
-        assert!(svg.contains("#ffffff"));
-        assert_ne!(svg, cat(rose));
+        assert!(svg.contains("#ffffff") && !svg.contains("#111111"));
     }
 
     #[::core::prelude::v1::test]
