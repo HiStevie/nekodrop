@@ -655,6 +655,28 @@ function Move-NekoImageIfLocked([string]$Image) {
   }
 }
 
+# Process ids of the Windows hosts (dllhost.exe) that run our Explorer menu, from
+# the headerless output of tasklist /apps. Other packages' hosts are left alone.
+function Get-NekoMenuHostIds([string[]]$Csv) {
+  $Csv | Where-Object { $_ } | ConvertFrom-Csv -Header Image, Id, Memory, Package |
+    Where-Object { $_.Image -match '^dllhost\.exe\b' -and $_.Package -like 'nekodrop.shell_*' } |
+    ForEach-Object { [int]$_.Id }
+}
+
+# A host stays after the menu was shown. Removing the package asks it to quit,
+# and one that did not answer held setup for a minute and a half.
+function Stop-NekoMenuHost {
+  $ErrorActionPreference = 'Continue'
+  try {
+    foreach ($id in @(Get-NekoMenuHostIds @(& "$env:SystemRoot\System32\tasklist.exe" /apps /fo csv /nh))) {
+      $menuHost = Get-Process -Id $id -ErrorAction SilentlyContinue
+      if (-not $menuHost -or $menuHost.ProcessName -ne 'dllhost') { continue }
+      Stop-Process -InputObject $menuHost -Force -ErrorAction SilentlyContinue
+      if ($menuHost.WaitForExit(5000)) { "    closed the Explorer menu's host ($id)" }
+    }
+  } catch { "    could not look for the Explorer menu's host: $($_.Exception.Message)" }
+}
+
 # Some Windows PowerShell 5.1 providers reject the CodeSigningCert template
 # (#666). Keep the same store, non-exportable key and SHA-256 signing policy.
 function New-NekoDriverCertificate {
@@ -1262,6 +1284,14 @@ if ($SelfTest) {
       ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
     Remove-Item -LiteralPath $imageDir -Force -ErrorAction SilentlyContinue
   }
+  # Only our own Explorer menu host is closed, never another package's.
+  $hosts = @(Get-NekoMenuHostIds @('',
+    '"dllhost.exe (OneDrive)","480","23,816 K","Microsoft.OneDriveSync_26218.1108.6.0_neutral__8wekyb3d8bbwe"',
+    '"dllhost.exe (nekodrop)","44832","9,120 K","nekodrop.shell_0.5.0.0_neutral__hcch2s94gn5n8"',
+    '"nekodrop.exe (nekodrop)","52596","90,000 K","nekodrop.shell_0.5.0.0_neutral__hcch2s94gn5n8"',
+    'INFO: No tasks are running which match the specified criteria.'))
+  if ("$hosts" -ne '44832') { $fail += "Explorer menu host: expected 44832, got '$hosts'" }
+  if (@(Get-NekoMenuHostIds @()).Count) { $fail += 'Explorer menu host found in empty output' }
   if ($fail) { $fail | ForEach-Object { Write-Host "FAIL $_" }; exit 1 }
   Write-Host 'install.ps1 self-test: card checks, wireless selection, legacy payload cleanup and locked-image upgrade passed'
   exit 0
@@ -1626,6 +1656,7 @@ Step 'sign the driver packages (register proxy, WinUSB) with a certificate made 
     $msix = Join-Path $Target 'shell\nekodrop-shell.msix'
     # An earlier registration was signed by the certificate just replaced: drop it,
     # each user's client registers the new one at its next start.
+    Stop-NekoMenuHost
     Get-AppxPackage -AllUsers -Name nekodrop.shell -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue
     if ((Test-Path $msix) -and (Test-Path $signtool)) {
       & $signtool sign /q /fd SHA256 /s My /sha1 $cert.Thumbprint $msix

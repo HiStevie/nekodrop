@@ -185,6 +185,21 @@ begin
     Result := 0;
 end;
 
+// Exec disables Setup's windows until the program it started ends, so the
+// wizard could not be moved while install.ps1 ran. Exec still handles messages:
+// a timer enables the wizard again. Setup ignores Close and Cancel in this step.
+function SetTimer(Wnd: HWND; Id, Elapse, Proc: LongWord): LongWord;
+  external 'SetTimer@user32.dll stdcall';
+function KillTimer(Wnd: HWND; Id: LongWord): BOOL;
+  external 'KillTimer@user32.dll stdcall';
+function EnableWindow(Wnd: HWND; Enable: BOOL): BOOL;
+  external 'EnableWindow@user32.dll stdcall';
+
+procedure KeepWizardMovable(Wnd: HWND; Msg, Id, Time: LongWord);
+begin
+  EnableWindow(WizardForm.Handle, True);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Code: Integer;
@@ -196,6 +211,7 @@ var
   Watcher: String;
   WatcherCode: Integer;
   PowerShell: String;
+  MoveTimer: LongWord;
   I: Integer;
 begin
   if CurStep <> ssPostInstall then Exit;
@@ -213,6 +229,7 @@ begin
   PowerShell := ExpandConstant('{win}\sysnative\WindowsPowerShell\v1.0\powershell.exe');
   if not FileExists(PowerShell) then
     PowerShell := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+  MoveTimer := SetTimer(0, 0, 200, CreateCallback(@KeepWizardMovable));
   try
     if not Exec(PowerShell,
         '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\nekodrop-stage\install.ps1') +
@@ -220,6 +237,7 @@ begin
         '', SW_HIDE, ewWaitUntilTerminated, Code) then
       Code := -1;
   finally
+    if MoveTimer <> 0 then KillTimer(0, MoveTimer);
     WizardForm.ProgressGauge.Style := npbstNormal;
   end;
   if Code <> 0 then
