@@ -8,7 +8,7 @@
 name: verify
 on:
   push:
-    branches: [main]
+    branches: [main, notairdrop]
     paths:
       - 'rust/**'
       - 'ui/**'
