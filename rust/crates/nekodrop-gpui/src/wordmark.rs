@@ -157,7 +157,7 @@ const BLINK: f32 = 0.32;
 /// Period of the idle loop and the spans that move in it.
 fn idle(mood: Mood) -> Option<(f32, &'static [(f32, f32)])> {
     match mood {
-        Mood::Ready | Mood::Wink | Mood::Trouble => Some((5.4, &[(4., 4. + BLINK)])),
+        Mood::Ready | Mood::Trouble => Some((5.4, &[(4., 4. + BLINK)])),
         Mood::Looking => Some((7.6, &[(1.4, 4.6), (6., 6. + BLINK)])),
         Mood::Drowsy => Some((6.4, &[(4., 5.4)])),
         _ => None,
@@ -214,18 +214,19 @@ fn pose(mood: Mood, t: Option<f32>, slit: f32) -> Pose {
             let o = 0.52 * (1. - if still { 0. } else { bump(c, 4., 1.4) });
             [o, o, slit, 0., 3., 1., 0.]
         }
-        Wink => [1. - blink(4.), 0., slit, 0., 0., 1., 0.],
+        // Two eyes would keep one open. The single dot shows the closed one.
+        Wink => [0., 0., slit, 0., 0., 1., 0.],
         Offered => {
-            let p = if still { 22. } else { 20. + 10. * (TAU * t / 1.2).sin() };
+            let p = if still { 22. } else { 22. + 9. * (TAU * t / 1.2).sin() };
             [1., 1., p, 0., 0., 1., 0.]
         }
         Receiving => {
-            let y = if still { 0. } else { 10. * (TAU * t / 1.4).sin() };
-            [1., 1., 14., 0., y, 1., 0.]
+            let y = if still { 8. } else { 7. + 6. * (TAU * t / 1.4).sin() };
+            [1., 1., 26., 0., y, 1., 0.]
         }
         Sending => {
-            let y = if still { 0. } else { -10. * (TAU * t / 1.4).sin() };
-            [1., 1., 14., 0., y, 1., 0.]
+            let y = if still { -8. } else { -7. - 6. * (TAU * t / 1.4).sin() };
+            [1., 1., 20., 0., y, 1., 0.]
         }
         Happy => [0., 0., slit, 0., 0., -1., 0.],
         Sad => [0., 0., slit, 0., 0., 0., 1.],
@@ -628,6 +629,16 @@ mod tests {
         // Reduced motion and an inactive window hold one plain picture.
         assert_eq!(Gaze::default().frame(Mood::Waking, 10., true, true, start).0[..2], [1., 0.]);
         assert!(!g.frame(Mood::Ready, 10., false, false, start + Duration::from_secs(13)).1);
+    }
+    #[::core::prelude::v1::test]
+    fn the_dot_tells_the_moods_apart() {
+        let at = |mood, t| pose(mood, Some(t), SLIT);
+        // Closed while receiving is off, at every moment.
+        assert!((0..2000).all(|i| at(Mood::Wink, i as f32 * 0.01)[0] == 0.));
+        assert!(at(Mood::Ready, 2.)[0] == 1. && at(Mood::Ready, 4.13)[0] < 0.1);
+        assert!((0..300).all(|i| at(Mood::Receiving, i as f32 * 0.01)[4] > 0.));
+        assert!((0..300).all(|i| at(Mood::Sending, i as f32 * 0.01)[4] < 0.));
+        assert!(at(Mood::Looking, 2.2)[3] < -10. && at(Mood::Looking, 3.8)[3] > 10.);
     }
     #[::core::prelude::v1::test]
     fn moods_are_continuous_and_pauses_are_real() {
